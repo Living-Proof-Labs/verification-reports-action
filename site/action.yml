@@ -103,7 +103,7 @@ inputs:
     required: false
     default: '14'
   github-token:
-    description: GitHub token used for read-only Pages artifact lookup and download.
+    description: GitHub token used for read-only Pages artifact lookup and download, and sent to api.github.com only on the viewer release lookups.
     required: false
     default: ${{ github.token }}
 outputs:

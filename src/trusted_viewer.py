@@ -23,8 +23,11 @@ def read_file(path):
     return path.read_bytes()
 
 
-def load_viewers(filename, declarations=(), *, historical=False, publication=False):
-    """Executable bytes and evaluator identities come only from the caller."""
+def load_viewers(filename, declarations=(), *, historical=False, publication=False, token=None):
+    """Executable bytes and evaluator identities come only from the caller.
+
+    `token` is only passed on to the release lookups, which send it to api.github.com.
+    """
     from pathlib import Path
 
     from viewer_release import fetch_release_viewer
@@ -69,15 +72,15 @@ def load_viewers(filename, declarations=(), *, historical=False, publication=Fal
             line, version = matches[0]
             entry["evaluator"] = dict(identity, version=version)
             entry["declaration_line"] = line
-        raw = fetch_release_viewer(entry)
+        raw = fetch_release_viewer(entry, **({"token": token} if token else {}))
         entry["bytes"] = raw
         selected.append(entry)
     return selected
 
 
-def load_history_viewers(filename):
+def load_history_viewers(filename, token=None):
     """Independent caller-reviewed allowlist, never recovered from published data."""
-    entries = load_viewers(filename, historical=True)
+    entries = load_viewers(filename, historical=True, token=token)
     for entry in entries:
         trials = entry.get("approved_trials")
         if not isinstance(trials, list) or not trials:

@@ -107,7 +107,7 @@ A run folder's `SHA256SUMS` can be recomputed by whoever wrote the folder, so th
 | `upload-artifact` | No | `auto` | Upload the built `reports/` directory as a workflow artifact (`auto` uploads on `pull_request`). |
 | `artifact-name` | No | empty | Workflow artifact name when uploaded (defaults to `verification-reports-site-<run_id>-<attempt>`). |
 | `artifact-retention-days` | No | `14` | Retention days for the uploaded workflow artifact. |
-| `github-token` | No | `github.token` | Token used for read-only Pages artifact lookup and download. |
+| `github-token` | No | `github.token` | GitHub token used for read-only Pages artifact lookup and download, and sent to api.github.com only on the viewer release lookups. |
 
 ### `site` outputs
 
