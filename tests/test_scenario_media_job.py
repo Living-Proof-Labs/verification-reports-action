@@ -35,3 +35,33 @@ def test_the_pinned_scenario_media_job_runs_when_evaluators_are_declared():
         "evaluator-commit only, so a declared Scenario line skips the job "
         f"(capability-verifier#277): {condition}"
     )
+
+
+def _scenario_text() -> str:
+    return (verifier_src().parent / ".github" / "workflows" / "scenario.yml").read_text(
+        encoding="utf-8"
+    )
+
+
+def test_the_pinned_declared_steps_read_the_catalog_the_job_fetched():
+    """Both declared scenario phases pass the fetched catalog as --specs-root (cv#272).
+
+    Without it the loader looks for the parameter file in the workflow-src checkout and the
+    declared Scenario line cannot run on a caller's evidence.
+    """
+    text = _scenario_text()
+    for phase in ("trial", "media"):
+        pattern = rf"--phase {phase} \\\n\s+--specs-root \.specs-hallway \\\n"
+        assert re.search(pattern, text), f"declared scenario {phase} step has no --specs-root"
+
+
+def test_the_pinned_wrapper_media_step_cannot_skip_a_world_graded_run_silently():
+    """With no lock pin the wrapper media step must tell 'no world document' from 'could not tell'.
+
+    The action passes no evaluator-commit. A wrapper run that read any error as 'no world
+    document' would write a note and succeed for a world-graded scenario
+    (capability-verifier#277, fixed in v3.1.5).
+    """
+    text = _scenario_text()
+    assert "could not tell whether the evidence has a world document" in text
+    assert "raise SystemExit(10 if world else 11)" in text
