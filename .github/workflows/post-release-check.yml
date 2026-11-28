@@ -1,0 +1,58 @@
+# SPDX-License-Identifier: Apache-2.0
+# Reads the published release back from the outside, as verification did by hand after every
+# merge: the tag resolves to the release commit, the release is published, stable and the
+# repository's Latest, the version is the semantic-release bump of the commits since the
+# previous tag, and the live manual is this release's build. Shared with the other repositories
+# through the organization .github repository by a released tag.
+#
+# This is its own workflow so that release.yml and docs.yml, whose bytes the publication
+# authority policy (config/viewers/publication.json) approves exactly, stay unchanged.
+name: Post-release check
+on:
+  workflow_run:
+    workflows: [Release]
+    types: [completed]
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  check:
+    # A Release run that succeeded published and deployed everything it ran. A run for a commit
+    # with no release tag has nothing to check; the tag step says so.
+    if: >-
+      github.event.workflow_run.event == 'workflow_run' &&
+      github.event.workflow_run.head_branch == 'main' &&
+      github.event.workflow_run.head_repository.full_name == github.repository &&
+      github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Find the release tag at the released commit
+        id: release
+        run: |
+          set -euo pipefail
+          tag=$(git tag --points-at HEAD --list 'v[0-9]*' | sort -V | tail -n 1)
+          if [ -z "$tag" ]; then
+            echo "No release tag at $(git rev-parse HEAD): this commit released nothing, so there is nothing to check." >> "$GITHUB_STEP_SUMMARY"
+            echo "version=" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          [[ "$tag" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]
+          echo "version=${tag#v}" >> "$GITHUB_OUTPUT"
+      - if: ${{ steps.release.outputs.version != '' }}
+        uses: Living-Proof-Labs/.github/actions/post-release-check@a181404a0adb9832aa5a91b37e4a9433923482e2 # v1.6.0
+        with:
+          checkout: 'false'
+          version: ${{ steps.release.outputs.version }}
+          commit: ${{ github.event.workflow_run.head_sha }}
+          manual-url: https://docs.livingprooflabs.com/verification-reports-action/
+          expect: |
+            source_commit={commit}
+            release_tag={tag}
