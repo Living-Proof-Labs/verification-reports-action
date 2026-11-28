@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
-import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { ReportError, assertConfigurationSlug, sha256 } from './definitions.mjs';
 import { fixtureProvenance } from './provenance.mjs';
 
@@ -116,11 +119,6 @@ export function pinnedInputsText(inputs) {
   return ['## Pinned inputs', '', ...lines, ''].join('\n');
 }
 
-export function pinnedInputsHtml(inputs) {
-  const lines = (inputs ?? []).map((input) => `<p>${pinnedInputLine(input)}</p>`).join('\n');
-  return `<section id="pinned-inputs">\n<h2>Pinned inputs</h2>\n${lines}\n</section>\n`;
-}
-
 function spliceMarked(text, section) {
   const start = '<!-- pinned-inputs -->';
   const end = '<!-- /pinned-inputs -->';
@@ -135,13 +133,6 @@ function splicePlain(text, section) {
   const start = text.indexOf(heading);
   const base = start === -1 ? text : text.slice(0, start);
   return `${base.replace(/\s*$/, '\n')}${section}`;
-}
-
-function spliceHtml(text, section) {
-  const pattern = /<section id="pinned-inputs">[\s\S]*?<\/section>\n?/;
-  if (pattern.test(text)) return text.replace(pattern, section);
-  if (text.includes('</body>')) return text.replace('</body>', `${section}</body>`);
-  return `${text.replace(/\s*$/, '\n')}${section}`;
 }
 
 // Preserve numeric spellings in hashed nested content (Python distinguishes 27.0
@@ -182,6 +173,29 @@ export function withReportInputs(text, inputs) {
   return `{${kept.join(',')}\n}\n`;
 }
 
+
+function pinnedReporterPython() {
+  if (process.env.LIVINGPROOF_PYTHON) return process.env.LIVINGPROOF_PYTHON;
+  const venv = fileURLToPath(new URL('../.venv/bin/python', import.meta.url));
+  if (existsSync(venv)) return venv;
+  return 'python3';
+}
+
+function stampHtmlWithReporter(htmlFile, inputs) {
+  const script = fileURLToPath(new URL('./stamp_pinned_inputs_html.py', import.meta.url));
+  const work = mkdtempSync(path.join(tmpdir(), 'vra-pins-'));
+  const pinsFile = path.join(work, 'pins.json');
+  writeFileSync(pinsFile, JSON.stringify(inputs));
+  try {
+    execFileSync(pinnedReporterPython(), [script, htmlFile, pinsFile], { stdio: 'pipe', encoding: 'utf8' });
+  } catch (error) {
+    const detail = `${error.stderr || error.stdout || error.message}`.trim();
+    throw new Error(`pinned reporter failed to stamp report.html. ${detail}`);
+  } finally {
+    rmSync(work, { recursive: true, force: true });
+  }
+}
+
 export function stampReportInputs(directory, inputs) {
   if (!Array.isArray(inputs)) return;
   const reportPath = path.join(directory, 'report.json');
@@ -191,8 +205,7 @@ export function stampReportInputs(directory, inputs) {
   writeFileSync(markdownFile, spliceMarked(readFileSync(markdownFile, 'utf8'), markdown), 'utf8');
   const textFile = path.join(directory, 'report.txt');
   writeFileSync(textFile, splicePlain(readFileSync(textFile, 'utf8'), markdown), 'utf8');
-  const htmlFile = path.join(directory, 'report.html');
-  writeFileSync(htmlFile, spliceHtml(readFileSync(htmlFile, 'utf8'), pinnedInputsHtml(inputs)), 'utf8');
+  stampHtmlWithReporter(path.join(directory, 'report.html'), inputs);
 }
 
 export function listFiles(directory) {
