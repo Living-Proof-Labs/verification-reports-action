@@ -85,15 +85,15 @@ test('the report workflow calls both verifier procedures and passes no secrets',
   assert.match(reportYml, /^on:\n {2}workflow_call:/m);
   assert.match(
     reportYml,
-    /uses: Living-Proof-Labs\/capability-verifier\/\.github\/workflows\/walk-hallway\.yml@bd6be5217b52b1348b4dc23613ee06d44bed9519 # v2\.14\.0/
+    /uses: Living-Proof-Labs\/capability-verifier\/\.github\/workflows\/walk-hallway\.yml@60cbaa6e38199559b23f4591c0e8234f7e9a0862 # v3\.1\.5/
   );
   assert.match(
     reportYml,
-    /uses: Living-Proof-Labs\/capability-verifier\/\.github\/workflows\/scenario\.yml@bd6be5217b52b1348b4dc23613ee06d44bed9519 # v2\.14\.0/
+    /uses: Living-Proof-Labs\/capability-verifier\/\.github\/workflows\/scenario\.yml@60cbaa6e38199559b23f4591c0e8234f7e9a0862 # v3\.1\.5/
   );
   const walkHallway = reportYml.slice(reportYml.indexOf('\n  walk-hallway:\n'), reportYml.indexOf('\n  scenario:\n'));
   const scenario = reportYml.slice(reportYml.indexOf('\n  scenario:\n'), reportYml.indexOf('\n  collect:\n'));
-  for (const input of ['verifier-commit', 'verifier-image', 'reporter-image', 'evaluator-commit']) {
+  for (const input of ['verifier-commit', 'verifier-image', 'reporter-image']) {
     const line = `${input}: \${{ matrix.${input.replaceAll('-', '_')} }}`;
     assert.match(walkHallway, new RegExp(line.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
     assert.match(scenario, new RegExp(line.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
