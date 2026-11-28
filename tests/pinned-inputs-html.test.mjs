@@ -114,3 +114,15 @@ test('the JavaScript Pinned inputs HTML renderer is gone', () => {
   assert.equal(source.includes('spliceHtml'), false);
   assert.equal(existsSync(PYTHON), true);
 });
+
+test('stampReportInputs skips a Python that does not have the reporter', () => {
+  const previous = process.env.LIVINGPROOF_PYTHON;
+  process.env.LIVINGPROOF_PYTHON = '/usr/bin/python3';
+  try {
+    const html = stampedHtml(FOUR);
+    assert.equal(extractSection(html), reporterSection(FOUR));
+  } finally {
+    if (previous === undefined) delete process.env.LIVINGPROOF_PYTHON;
+    else process.env.LIVINGPROOF_PYTHON = previous;
+  }
+});

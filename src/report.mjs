@@ -174,11 +174,30 @@ export function withReportInputs(text, inputs) {
 }
 
 
+function pythonHasPinnedReporter(bin) {
+  try {
+    execFileSync(bin, ['-c', 'import livingproof_capability_report.pinned_inputs'], { stdio: 'pipe' });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 function pinnedReporterPython() {
-  if (process.env.LIVINGPROOF_PYTHON) return process.env.LIVINGPROOF_PYTHON;
+  const candidates = [];
+  if (process.env.LIVINGPROOF_PYTHON) candidates.push(process.env.LIVINGPROOF_PYTHON);
   const venv = fileURLToPath(new URL('../.venv/bin/python', import.meta.url));
-  if (existsSync(venv)) return venv;
-  return 'python3';
+  if (existsSync(venv)) candidates.push(venv);
+  candidates.push('python3', 'python');
+  const tried = new Set();
+  for (const bin of candidates) {
+    if (tried.has(bin)) continue;
+    tried.add(bin);
+    if (pythonHasPinnedReporter(bin)) return bin;
+  }
+  throw new Error(
+    'pinned reporter is not installed. Install site/requirements.txt or the dev group so Python can import livingproof_capability_report.'
+  );
 }
 
 function stampHtmlWithReporter(htmlFile, inputs) {
