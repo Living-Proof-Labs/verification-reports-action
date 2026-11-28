@@ -243,7 +243,7 @@ test('removing the Scenario line removes it from what both trial workflows are g
   }
 });
 
-test('pins name capability-verifier v3.1.5 and the reporter v3.17.0', () => {
+test('pins name capability-verifier v3.1.5 and the reporter v3.21.4', () => {
   const report = readFileSync(new URL('../.github/workflows/report.yml', import.meta.url), 'utf8');
   const verify = readFileSync(new URL('../.github/workflows/verify.yml', import.meta.url), 'utf8');
   const lock = JSON.parse(readFileSync(new URL('./smoke/g1/unitree-g1-stock-mujoco-hallway.lock.json', import.meta.url), 'utf8'));
@@ -256,8 +256,8 @@ test('pins name capability-verifier v3.1.5 and the reporter v3.17.0', () => {
   assert.match(report, new RegExp(`scenario\\.yml@${sha} # v3\\.1\\.5`));
   assert.match(report, new RegExp(`ref: ${VERIFIER_API_SHA} # v3\\.1\\.5`));
   assert.match(verify, new RegExp(`ref: ${VERIFIER_API_SHA} # v3\\.1\\.5`));
-  assert.equal(lock.releases.reporter.tag, 'v3.17.0');
-  assert.equal(lock.releases.reporter.commit, '5d6aed964c0eea1094caeec24e797808b2d0c3fb');
+  assert.equal(lock.releases.reporter.tag, 'v3.21.4');
+  assert.equal(lock.releases.reporter.commit, 'f7e3ef1ad68512a92d87270c494268d2d0d69025');
   assert.equal(lock.releases.verifier.tag, 'v3.1.5');
 });
 
@@ -285,4 +285,14 @@ test('a multiline plan output uses the github delimiter form', () => {
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
+});
+
+test('the real G1 producer and site use the same Reporter release', () => {
+  const lock = JSON.parse(readFileSync(new URL('../tests/smoke/g1/unitree-g1-stock-mujoco-hallway.lock.json', import.meta.url), 'utf8'));
+  const definition = readFileSync(new URL('../tests/smoke/g1/unitree-g1-stock-mujoco-hallway.toml', import.meta.url), 'utf8');
+  const requirements = readFileSync(new URL('../site/requirements.in', import.meta.url), 'utf8');
+  const tag = requirements.match(/releases\/download\/(v\d+\.\d+\.\d+)\/livingproof_capability_report-/)?.[1];
+  assert.ok(tag, 'site must pin a released Reporter');
+  assert.doesNotMatch(definition, /\[releases\.reporter\]/, 'a definition override needs explicit effective-pin coverage');
+  assert.equal(lock.releases.reporter.tag, tag, 'the collect producer must not retain the legacy Source renderer');
 });

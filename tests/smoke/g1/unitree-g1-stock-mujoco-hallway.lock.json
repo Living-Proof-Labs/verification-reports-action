@@ -10,9 +10,7 @@
     "repository": "Living-Proof-Labs/livingproof-unitree-g1",
     "ref": "v2.3.34",
     "commit": "d554c8243a12849dc7fe8acc1921bb3d4e5239a7",
-    "configurations": [
-      "stock"
-    ],
+    "configurations": ["stock"],
     "adapter": "lpl_g1.adapter:ROBOT"
   },
   "releases": {
@@ -36,8 +34,8 @@
     },
     "reporter": {
       "repository": "Living-Proof-Labs/livingproof-capability-report",
-      "tag": "v3.17.0",
-      "commit": "5d6aed964c0eea1094caeec24e797808b2d0c3fb"
+      "tag": "v3.21.4",
+      "commit": "f7e3ef1ad68512a92d87270c494268d2d0d69025"
     }
   },
   "world": {
