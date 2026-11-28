@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-"""#92: the site action's github-token input says what the token is used for, once, in both places."""
+"""#92: the github-token input of the site action says what the token is used for."""
 
 import re
 from pathlib import Path

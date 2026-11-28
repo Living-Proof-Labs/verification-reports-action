@@ -203,6 +203,9 @@ def run_site_action(
         raise SiteError("artifact-name must not contain control characters.")
 
     runs_dir = Path(runs_dir_raw)
+    # The workflow's read-only token. It authenticates the Pages lookups and the viewer
+    # release lookups (api.github.com only); a missing token leaves both unauthenticated.
+    token = (env_map.get("INPUT_GITHUB_TOKEN") or env_map.get("GITHUB_TOKEN") or "").strip()
 
     import trusted_viewer
 
@@ -211,7 +214,7 @@ def run_site_action(
     if publication_file:
         publication_policy = json.loads(trusted_viewer.read_file(Path(publication_file)))
         publication_policy["viewers"] = trusted_viewer.load_viewers(
-            publication_policy["viewer_registry"], publication=True
+            publication_policy["viewer_registry"], publication=True, token=token or None
         )
     restore_dir = reports_dir
     if env_map.get("INPUT_RESTORE_ROOT"):
@@ -228,7 +231,6 @@ def run_site_action(
         branch = (env_map.get("INPUT_BRANCH") or "main").strip()
         run_id_str = (env_map.get("GITHUB_RUN_ID") or "").strip()
         current_run = int(run_id_str) if run_id_str.isdigit() else None
-        token = (env_map.get("INPUT_GITHUB_TOKEN") or env_map.get("GITHUB_TOKEN") or "").strip()
         site_url = (env_map.get("INPUT_SITE_URL") or "").strip() or None
         pages_artifact = (env_map.get("INPUT_PAGES_ARTIFACT") or "").strip() or None
         pages_job = (env_map.get("INPUT_PAGES_JOB") or "").strip() or None
@@ -263,10 +265,10 @@ def run_site_action(
         env_map.get("INPUT_EVALUATORS", ""), Path(workspace or ".")
     )
     viewers = trusted_viewer.load_viewers(
-        env_map.get("INPUT_TRUSTED_VIEWERS", ""), declarations["lines"]
+        env_map.get("INPUT_TRUSTED_VIEWERS", ""), declarations["lines"], token=token or None
     )
     history_viewers = trusted_viewer.load_history_viewers(
-        env_map.get("INPUT_HISTORICAL_VIEWERS", "")
+        env_map.get("INPUT_HISTORICAL_VIEWERS", ""), token=token or None
     )
     if restored is not None and publication_policy is not None:
         history_viewers = restored.get("_viewer_approvals", [])
