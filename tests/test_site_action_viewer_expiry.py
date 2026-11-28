@@ -63,9 +63,7 @@ def _setup(
         if composed is None:
             raise site_action.SiteError("Expected one unchanged native evaluator panel")
         if composed:
-            (folder / "index.html").write_text(
-                "decorated page" if existing else "added run page"
-            )
+            (folder / "index.html").write_text("decorated page" if existing else "added run page")
         return composed
 
     def validate_restored(folder, viewers):
@@ -141,7 +139,7 @@ def test_a_same_run_replace_is_composed_as_an_added_run_not_recomposed(tmp_path,
     env, run, log = _setup(tmp_path, monkeypatch, rewrite=True, added=True)
     site_action.run_site_action(env)
     assert log == ["validate_history", "render_fresh existing=False"]
-    assert (run / "index.html").read_text() == "decorated page"
+    assert (run / "index.html").read_text() == "added run page"
 
 
 def test_a_replaced_run_that_lost_its_trusted_viewer_is_not_recomposed(tmp_path, monkeypatch):
