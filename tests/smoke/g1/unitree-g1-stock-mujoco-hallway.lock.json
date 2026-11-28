@@ -34,8 +34,8 @@
     },
     "reporter": {
       "repository": "Living-Proof-Labs/livingproof-capability-report",
-      "tag": "v3.22.0",
-      "commit": "e9263cfdf22903fa7c2d824fb1bbfa376f993d12"
+      "tag": "v3.24.0",
+      "commit": "cfcc758f7baaa206712a7ef046670114c4e0d516"
     }
   },
   "world": {
