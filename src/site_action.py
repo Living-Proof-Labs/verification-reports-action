@@ -299,9 +299,14 @@ def run_site_action(
         command += ["--validated-viewer-run", folder.relative_to(reports_dir).as_posix()]
     output = run_site_command(command, env_map)
     composed = False
+    added = {(reports_dir / folder).resolve() for folder in added_run_folders(output)}
     for folder in added_run_folders(output):
         composed |= trusted_viewer.render_fresh(reports_dir / folder, viewers)
     for folder, page in pages.items():
+        # A same-run replace is a new run (site printed Added ...); compose it above.
+        # A folder that no longer holds trusted-viewer/ is gone as a viewer run.
+        if folder.resolve() in added or not (folder / "trusted-viewer").is_dir():
+            continue
         if (folder / "index.html").read_bytes() == page:
             continue
         # Ordinary evidence expiry republished this run's page as plain; compose its approved
