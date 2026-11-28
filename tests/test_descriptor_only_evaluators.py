@@ -9,9 +9,10 @@ schemas, install, run, result checks, placement on the bundle) and the pinned re
 What is stood in, because it needs the network or a published package: the loader's descriptor
 and schema fetch (served from ``tests/fixtures`` and the pinned verifier checkout), tag
 resolution, and the install step. The test evaluator runs for real from
-``tests/fixtures/descriptor-only/example_trial_count``. Run Integrity and Health are published
-packages, so their evaluator command returns the recorded Run Integrity result for the G1 trial
-(replay) and a contract-shaped Health result.
+``tests/fixtures/descriptor-only/example_trial_count``. Run Integrity returns the recorded
+result for the G1 trial. Health is not run: the tests use a labelled stand-in Health result
+from ``tests/fixtures/descriptor-only/stand-in-health-result.json`` (see
+``_stand_in_health_result``).
 
 Each test names the wiring it covers and fails when that wiring is reverted.
 """
@@ -49,6 +50,8 @@ CONTRACT_COMMIT = "474dda56311fad6a03715fdba4cd957dc510d459"
 EXAMPLE_LINE = "Living-Proof-Labs/example-trial-count@v0.1.0/livingproof-evaluator.json"
 HEALTH_ID = "livingproof-health"
 EXAMPLE_ID = "example-trial-count"
+STAND_IN_LABEL = "stand-in"
+STAND_IN_HEALTH_RESULT = FIXTURES / "stand-in-health-result.json"
 DESCRIPTORS = {
     "livingproof-evaluator-scenario": "scenario.json",
     "livingproof-evaluator-run": "run.json",
@@ -81,43 +84,14 @@ def _without_health(lines: list[str]) -> list[str]:
     return [line for line in lines if not _health(line)]
 
 
-def _health_result() -> dict:
-    """A contract-shaped Health result. The published package is not run here."""
-    icon = (
-        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16">'
-        '<rect width="16" height="16" fill="none"/></svg>'
-    )
-    return {
-        "format": "livingproof-evaluator-result/1.3.0",
-        "evaluator": {
-            "id": HEALTH_ID,
-            "version": "1.3.0",
-            "kind": "advisory",
-            "execution": "deterministic",
-            "display_name": "Health",
-            "publisher": "Living Proof Labs",
-            "icon": icon,
-        },
-        "inputs": [
-            {"role": "evidence-manifest", "uri": "evidence/manifest.json", "sha256": "a" * 64}
-        ],
-        "timestamps": {
-            "started_at": "2026-11-26T00:00:00Z",
-            "completed_at": "2026-11-26T00:00:01Z",
-        },
-        "descriptor": {
-            "title": "Health",
-            "purpose": "Records simulator measurements. It does not grade the robot.",
-            "version": "1.3.0",
-            "tier": "observation",
-            "icon": icon,
-            "icon_accessible_name": "Health",
-        },
-        "advisory": {
-            "summary": "Health recorded the trial.",
-            "details": "Advisory simulator measurement, not a robot health pass.",
-        },
-    }
+def _stand_in_health_result() -> dict:
+    """A labelled stand-in Health result, not a recorded Health document.
+
+    No recorded Health result exists for the G1 replay, and the published Health
+    package is not installed or run here. Replace this with a recorded result when
+    one exists (issue #99).
+    """
+    return json.loads(STAND_IN_HEALTH_RESULT.read_text(encoding="utf-8"))
 
 
 def _recorded_integrity() -> dict:
@@ -187,7 +161,7 @@ class Harness:
         if module == "livingproof_evaluator_run":
             document = _recorded_integrity()
         elif module == "livingproof_evaluator_health":
-            document = _health_result()
+            document = _stand_in_health_result()
         else:
             raise AssertionError(f"unexpected evaluator module {module}")
         target.write_text(json.dumps(document) + "\n", encoding="utf-8")
@@ -308,14 +282,18 @@ def test_a_test_evaluator_is_added_by_its_list_line_and_runs_through_the_loader(
     assert "advisory_not_run" not in run["bundle"]["assessment"]
 
 
-def test_the_new_card_renders_beside_run_integrity_by_the_same_path_as_health(loader, tmp_path):
+def test_the_new_card_renders_beside_run_integrity_by_the_same_path_as_the_stand_in_health_card(
+    loader, tmp_path
+):
     lines = _evaluator_lines() + [EXAMPLE_LINE]
     run = _collect(loader, tmp_path, lines)
     html = run["html"]
     example, health = _card(html, EXAMPLE_ID), _card(html, HEALTH_ID)
     # The same peer-card markup: only the identity differs.
     shape = lambda tag, name: re.sub(rf"{re.escape(name)}", "ID", tag)  # noqa: E731
-    assert shape(example, EXAMPLE_ID) == shape(health, HEALTH_ID)
+    assert shape(example, EXAMPLE_ID) == shape(health, HEALTH_ID), (
+        "the test evaluator card must use the same markup path as the stand-in Health card"
+    )
     assert "evaluator-livingproof-run-integrity" in html
     assert html.count(">Advisory<") >= 2
 
@@ -352,12 +330,22 @@ def test_with_health_left_out_it_is_not_installed_run_or_shown(loader, tmp_path)
     assert not [p for p in run["report_dir"].iterdir() if "health" in p.name.lower()]
 
 
-def test_with_health_listed_it_is_installed_run_and_shown_as_an_advisory_peer(loader, tmp_path):
+def test_with_health_listed_the_stand_in_is_installed_run_and_shown_as_an_advisory_peer(
+    loader, tmp_path
+):
     run = _collect(loader, tmp_path, _evaluator_lines())
-    assert any("livingproof-evaluator-health" in url for url in run["harness"].installs)
-    assert "livingproof_evaluator_health" in run["harness"].executed
-    assert HEALTH_ID in run["bundle"]["assessment"]["advisory_results"]
-    assert "evaluator-livingproof-health" in run["html"]
+    assert any("livingproof-evaluator-health" in url for url in run["harness"].installs), (
+        "the stand-in Health line must still be installed when it is listed"
+    )
+    assert "livingproof_evaluator_health" in run["harness"].executed, (
+        "the stand-in Health evaluator must still be invoked when it is listed"
+    )
+    assert HEALTH_ID in run["bundle"]["assessment"]["advisory_results"], (
+        "the stand-in Health result must be stored when Health is listed"
+    )
+    assert "evaluator-livingproof-health" in run["html"], (
+        "the stand-in Health card must be rendered when Health is listed"
+    )
 
 
 # --- 3. replay unchanged -----------------------------------------------------------------
@@ -394,12 +382,59 @@ def test_the_replay_matches_the_recorded_run(loader, tmp_path):
     assert view["integrity"] == recorded["assessment"]["integrity_results"]
 
 
-def test_health_stays_advisory_and_does_not_grade(loader, tmp_path):
+def test_the_stand_in_health_result_stays_advisory_and_does_not_grade(loader, tmp_path):
     run = _collect(loader, tmp_path, _evaluator_lines())
     assert [s["grade"] for s in run["summaries"]] == ["FAIL"]
     assert (
         run["bundle"]["assessment"]["decisions"]
         == RECORDED["source_bundle"]["assessment"]["decisions"]
     )
-    assert re.search(r"<[^>]*id='evaluator-livingproof-health'[^>]*>", run["html"])
+    assert re.search(r"<[^>]*id='evaluator-livingproof-health'[^>]*>", run["html"]), (
+        "the stand-in Health card must be present and still not change the grade"
+    )
     assert evaluators_run.TRIAL_KINDS  # Scenario is a trial kind, never rerun by the loader
+
+
+def _labelled_as_stand_in(text: str) -> bool:
+    """True when the stand-in label is present, ignoring case."""
+    return STAND_IN_LABEL.casefold() in text.casefold()
+
+
+def _stand_in_appearances(run: dict) -> dict[str, str]:
+    """Every stored or rendered form of the stand-in Health result in one collect run."""
+    stored = run["bundle"]["assessment"]["advisory_results"][HEALTH_ID]
+    report = run["report_dir"]
+    return {
+        "fixture": STAND_IN_HEALTH_RESULT.read_text(encoding="utf-8"),
+        "helper": json.dumps(_stand_in_health_result()),
+        "stored": json.dumps(stored),
+        "html": run["html"],
+        "report.html": (report / "report.html").read_text(encoding="utf-8"),
+        "report.json": (report / "report.json").read_text(encoding="utf-8"),
+        "report.md": (report / "report.md").read_text(encoding="utf-8"),
+        "report.txt": (report / "report.txt").read_text(encoding="utf-8"),
+    }
+
+
+def test_the_stand_in_health_result_is_labelled_wherever_it_is_stored_or_rendered(loader, tmp_path):
+    run = _collect(loader, tmp_path, _evaluator_lines())
+    document = _stand_in_health_result()
+    shown = (
+        document["evaluator"]["display_name"],
+        document["descriptor"]["title"],
+        document["descriptor"]["icon_accessible_name"],
+        document["descriptor"]["purpose"],
+        document["advisory"]["summary"],
+        document["advisory"]["details"],
+    )
+    unlabelled = [value for value in shown if not _labelled_as_stand_in(value)]
+    assert unlabelled == [], (
+        "the stand-in Health result must use the stand-in label in its shown fields: "
+        + "; ".join(unlabelled)
+    )
+    missing = [
+        name for name, text in _stand_in_appearances(run).items() if not _labelled_as_stand_in(text)
+    ]
+    assert missing == [], (
+        "the stand-in Health result must be labelled as a stand-in in: " + ", ".join(missing)
+    )
