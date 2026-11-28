@@ -3,16 +3,19 @@
 
 The Action's collect step runs for real: ``executable_lines``, ``apply_configuration``, the
 capability-verifier loader pinned in ``test_evaluators_run`` (validation against the contract
-schemas, install, run, result checks, placement on the bundle) and the pinned reporter
-(``livingproof-capability-report`` in the dev dependencies) rendering the report.
+schemas, install, run, result checks, placement on the bundle) and the installed
+``livingproof-capability-report`` Python package (the dev dependency in ``uv.lock``, currently
+3.21.0) rendering the report. That is not the Action's reporter container image (lock pin
+v3.17.0); the image is not run here. The ``v3.17.0`` record in ``REPORTER`` is only used to
+build an image name for provenance.
 
 What is stood in, because it needs the network or a published package: the loader's descriptor
 and schema fetch (served from ``tests/fixtures`` and the pinned verifier checkout), tag
 resolution, and the install step. The test evaluator runs for real from
 ``tests/fixtures/descriptor-only/example_trial_count``. Run Integrity returns the recorded
-result for the G1 trial. Health is not run: the tests use a labelled stand-in Health result
-from ``tests/fixtures/descriptor-only/stand-in-health-result.json`` (see
-``_stand_in_health_result``).
+result for the G1 trial. Health returns the genuine result the published Health v1.3.0 wrote
+for the recorded evidence (``tests/fixtures/descriptor-only/health-real``), and refuses when
+it is given no media directory, as the published package does.
 
 Each test names the wiring it covers and fails when that wiring is reverted.
 """
@@ -50,8 +53,8 @@ CONTRACT_COMMIT = "474dda56311fad6a03715fdba4cd957dc510d459"
 EXAMPLE_LINE = "Living-Proof-Labs/example-trial-count@v0.1.0/livingproof-evaluator.json"
 HEALTH_ID = "livingproof-health"
 EXAMPLE_ID = "example-trial-count"
-STAND_IN_LABEL = "stand-in"
-STAND_IN_HEALTH_RESULT = FIXTURES / "stand-in-health-result.json"
+GENUINE_HEALTH_RESULT = FIXTURES / "health-real" / "result.json"
+MEDIA = RUN / "evidence" / "mcap"
 DESCRIPTORS = {
     "livingproof-evaluator-scenario": "scenario.json",
     "livingproof-evaluator-run": "run.json",
@@ -84,14 +87,18 @@ def _without_health(lines: list[str]) -> list[str]:
     return [line for line in lines if not _health(line)]
 
 
-def _stand_in_health_result() -> dict:
-    """A labelled stand-in Health result, not a recorded Health document.
+def _genuine_health_result() -> dict:
+    """The unmodified result Health v1.3.0 wrote for the recorded G1 evidence."""
+    return json.loads(GENUINE_HEALTH_RESULT.read_text(encoding="utf-8"))
 
-    No recorded Health result exists for the G1 replay, and the published Health
-    package is not installed or run here. Replace this with a recorded result when
-    one exists (issue #99).
-    """
-    return json.loads(STAND_IN_HEALTH_RESULT.read_text(encoding="utf-8"))
+
+def _health_details_bytes() -> bytes:
+    """Health's health.json for the replay, built from the production run's recorded document."""
+    recorded = json.loads((RUN / "health.json").read_text(encoding="utf-8"))
+    recorded["evaluator_version"] = "1.3.0"
+    document = {"format": "livingproof-evaluator-health/1", "trials": [recorded]}
+    text = json.dumps(document, sort_keys=True, separators=(",", ":"), allow_nan=False)
+    return text.encode("utf-8") + b"\n"
 
 
 def _recorded_integrity() -> dict:
@@ -157,11 +164,19 @@ class Harness:
             return subprocess.run(
                 [sys.executable, "-m", module, *arguments], capture_output=True, text=True, env=env
             )
+        if module == "livingproof_evaluator_health":
+            self.health_arguments = arguments
+            if "--media" not in arguments:  # what Health does: exit 2, nothing written
+                return subprocess.CompletedProcess(
+                    command, 2, "", "Health was not run: media missing.\n"
+                )
+            target = Path(arguments[arguments.index("--out") + 1])
+            target.write_bytes(GENUINE_HEALTH_RESULT.read_bytes())
+            (target.parent / "health.json").write_bytes(_health_details_bytes())
+            return subprocess.CompletedProcess(command, 0, "", "")
         target = Path(arguments[arguments.index("--out") + 1])
         if module == "livingproof_evaluator_run":
             document = _recorded_integrity()
-        elif module == "livingproof_evaluator_health":
-            document = _stand_in_health_result()
         else:
             raise AssertionError(f"unexpected evaluator module {module}")
         target.write_text(json.dumps(document) + "\n", encoding="utf-8")
@@ -200,7 +215,7 @@ class Harness:
             self.module.fetch_bytes, self.module.resolve_tag, self.module.subprocess = saved
 
 
-def _collect(loader, tmp_path: Path, lines: list[str]):
+def _collect(loader, tmp_path: Path, lines: list[str], *, media_dir: Path | None = None):
     """One configuration through the Action's collect step. Returns the bundle and the page."""
     module, schemas = loader
     harness = Harness(module, schemas)
@@ -234,6 +249,7 @@ def _collect(loader, tmp_path: Path, lines: list[str]):
         report_dir=report_dir,
         out=tmp_path / "out",
         provenance_records=REPORTER,
+        media_dir=media_dir,
         runner=harness.runner,
         render=render_hook,
         select=lambda chosen: executable_lines(chosen, prepare=harness.prepare),
@@ -282,17 +298,15 @@ def test_a_test_evaluator_is_added_by_its_list_line_and_runs_through_the_loader(
     assert "advisory_not_run" not in run["bundle"]["assessment"]
 
 
-def test_the_new_card_renders_beside_run_integrity_by_the_same_path_as_the_stand_in_health_card(
-    loader, tmp_path
-):
+def test_the_new_card_renders_beside_run_integrity_by_the_same_path_as_health(loader, tmp_path):
     lines = _evaluator_lines() + [EXAMPLE_LINE]
-    run = _collect(loader, tmp_path, lines)
+    run = _collect(loader, tmp_path, lines, media_dir=MEDIA)
     html = run["html"]
     example, health = _card(html, EXAMPLE_ID), _card(html, HEALTH_ID)
     # The same peer-card markup: only the identity differs.
     shape = lambda tag, name: re.sub(rf"{re.escape(name)}", "ID", tag)  # noqa: E731
     assert shape(example, EXAMPLE_ID) == shape(health, HEALTH_ID), (
-        "the test evaluator card must use the same markup path as the stand-in Health card"
+        "the test evaluator card must use the same markup path as the Health card"
     )
     assert "evaluator-livingproof-run-integrity" in html
     assert html.count(">Advisory<") >= 2
@@ -330,21 +344,19 @@ def test_with_health_left_out_it_is_not_installed_run_or_shown(loader, tmp_path)
     assert not [p for p in run["report_dir"].iterdir() if "health" in p.name.lower()]
 
 
-def test_with_health_listed_the_stand_in_is_installed_run_and_shown_as_an_advisory_peer(
-    loader, tmp_path
-):
-    run = _collect(loader, tmp_path, _evaluator_lines())
+def test_with_health_listed_it_is_installed_run_and_shown_as_an_advisory_peer(loader, tmp_path):
+    run = _collect(loader, tmp_path, _evaluator_lines(), media_dir=MEDIA)
     assert any("livingproof-evaluator-health" in url for url in run["harness"].installs), (
-        "the stand-in Health line must still be installed when it is listed"
+        "Health must still be installed when it is listed"
     )
     assert "livingproof_evaluator_health" in run["harness"].executed, (
-        "the stand-in Health evaluator must still be invoked when it is listed"
+        "Health must still be invoked when it is listed"
     )
     assert HEALTH_ID in run["bundle"]["assessment"]["advisory_results"], (
-        "the stand-in Health result must be stored when Health is listed"
+        "the Health result must be stored when Health is listed"
     )
     assert "evaluator-livingproof-health" in run["html"], (
-        "the stand-in Health card must be rendered when Health is listed"
+        "the Health card must be rendered when Health is listed"
     )
 
 
@@ -363,8 +375,10 @@ def _replay_view(run: dict) -> dict:
 
 
 def test_the_replayed_trial_is_the_same_with_and_without_health(loader, tmp_path):
-    with_health = _collect(loader, tmp_path / "with", _evaluator_lines())
-    without = _collect(loader, tmp_path / "without", _without_health(_evaluator_lines()))
+    with_health = _collect(loader, tmp_path / "with", _evaluator_lines(), media_dir=MEDIA)
+    without = _collect(
+        loader, tmp_path / "without", _without_health(_evaluator_lines()), media_dir=MEDIA
+    )
     assert _replay_view(with_health) == _replay_view(without)
     assert _replay_view(without)["grades"] == ["FAIL"]
     scenario = _replay_view(without)["results"][0]["evaluator_results"]
@@ -372,7 +386,7 @@ def test_the_replayed_trial_is_the_same_with_and_without_health(loader, tmp_path
 
 
 def test_the_replay_matches_the_recorded_run(loader, tmp_path):
-    run = _collect(loader, tmp_path, _evaluator_lines() + [EXAMPLE_LINE])
+    run = _collect(loader, tmp_path, _evaluator_lines() + [EXAMPLE_LINE], media_dir=MEDIA)
     recorded = RECORDED["source_bundle"]
     view = _replay_view(run)
     assert view["grades"] == [s["grade"] for s in RECORDED["summaries"]] == ["FAIL"]
@@ -382,59 +396,30 @@ def test_the_replay_matches_the_recorded_run(loader, tmp_path):
     assert view["integrity"] == recorded["assessment"]["integrity_results"]
 
 
-def test_the_stand_in_health_result_stays_advisory_and_does_not_grade(loader, tmp_path):
-    run = _collect(loader, tmp_path, _evaluator_lines())
+def test_health_stays_advisory_and_does_not_grade(loader, tmp_path):
+    run = _collect(loader, tmp_path, _evaluator_lines(), media_dir=MEDIA)
     assert [s["grade"] for s in run["summaries"]] == ["FAIL"]
     assert (
         run["bundle"]["assessment"]["decisions"]
         == RECORDED["source_bundle"]["assessment"]["decisions"]
     )
     assert re.search(r"<[^>]*id='evaluator-livingproof-health'[^>]*>", run["html"]), (
-        "the stand-in Health card must be present and still not change the grade"
+        "the Health card must be present and still not change the grade"
     )
     assert evaluators_run.TRIAL_KINDS  # Scenario is a trial kind, never rerun by the loader
 
 
-def _labelled_as_stand_in(text: str) -> bool:
-    """True when the stand-in label is present, ignoring case."""
-    return STAND_IN_LABEL.casefold() in text.casefold()
+def test_the_report_is_rendered_by_the_installed_reporter_package_not_the_lock_image():
+    """These tests call the installed livingproof-capability-report wheel, not the image pin."""
+    import importlib.metadata
+    import tomllib
 
-
-def _stand_in_appearances(run: dict) -> dict[str, str]:
-    """Every stored or rendered form of the stand-in Health result in one collect run."""
-    stored = run["bundle"]["assessment"]["advisory_results"][HEALTH_ID]
-    report = run["report_dir"]
-    return {
-        "fixture": STAND_IN_HEALTH_RESULT.read_text(encoding="utf-8"),
-        "helper": json.dumps(_stand_in_health_result()),
-        "stored": json.dumps(stored),
-        "html": run["html"],
-        "report.html": (report / "report.html").read_text(encoding="utf-8"),
-        "report.json": (report / "report.json").read_text(encoding="utf-8"),
-        "report.md": (report / "report.md").read_text(encoding="utf-8"),
-        "report.txt": (report / "report.txt").read_text(encoding="utf-8"),
-    }
-
-
-def test_the_stand_in_health_result_is_labelled_wherever_it_is_stored_or_rendered(loader, tmp_path):
-    run = _collect(loader, tmp_path, _evaluator_lines())
-    document = _stand_in_health_result()
-    shown = (
-        document["evaluator"]["display_name"],
-        document["descriptor"]["title"],
-        document["descriptor"]["icon_accessible_name"],
-        document["descriptor"]["purpose"],
-        document["advisory"]["summary"],
-        document["advisory"]["details"],
-    )
-    unlabelled = [value for value in shown if not _labelled_as_stand_in(value)]
-    assert unlabelled == [], (
-        "the stand-in Health result must use the stand-in label in its shown fields: "
-        + "; ".join(unlabelled)
-    )
-    missing = [
-        name for name, text in _stand_in_appearances(run).items() if not _labelled_as_stand_in(text)
-    ]
-    assert missing == [], (
-        "the stand-in Health result must be labelled as a stand-in in: " + ", ".join(missing)
-    )
+    installed = importlib.metadata.version("livingproof-capability-report")
+    pyproject = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))
+    dev = pyproject["dependency-groups"]["dev"]
+    pinned = next(item for item in dev if item.startswith("livingproof-capability-report=="))
+    assert installed == pinned.split("==", 1)[1]
+    assert render.__module__.startswith("livingproof_capability_report")
+    # The provenance record names the Action's container pin; render does not use it.
+    assert REPORTER[0]["tag"] == "v3.17.0"
+    assert installed != REPORTER[0]["tag"].lstrip("v")
