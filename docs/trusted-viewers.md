@@ -2,14 +2,17 @@
 
 Action stages the Health-owned release asset and unchanged report-bound JSON.
 Reporter owns exact native panel composition and validation. No new Action HTML
-renderer, iframe markup, insertion or removal is used. Reporter v3.19.0 is pinned
-from immutable release commit c0410d91eddbc3a564f2b8d8b61a55500cb39c1f; its wheel
-SHA-256 is b63f9f6f58f75a484e1ea5bda9bc99391688eafad8f040466f060562038a2085.
-Both the release checksum file and GitHub asset digest match the downloaded wheel.
+renderer, iframe markup, insertion or removal is used. The Reporter release and its
+wheel SHA-256 are pinned once, in `pyproject.toml`, `site/requirements.*` and `uv.lock`.
 This local candidate is not production activation: source review and same-process
 production restoration wiring remain required.
 
 ## Publication and restore
+
+The order is fixed: the Action validates the restored history, then runs Reporter's
+`site` command, listing each validated viewer run with `--validated-viewer-run` (for that
+run `site` leaves only the one viewer frame out of its restored-page check), then composes
+viewers on the runs `site` added.
 
 Fresh runs use ordinary site processing, including existing navigation, Pinned
 inputs, provenance and evidence policy. After verifying the complete file manifest,
@@ -38,8 +41,10 @@ not permission to admit executable bytes blindly. No old unadorned page is backf
 
 Ordinary retention prunes copied MCAP/video/media and updates evidence links. The
 recorded JSON and its adjacent unchanged copy remain, so replay remains usable.
-For a previously decorated run affected by that ordinary retention update, Reporter
-recomposes its exact native panel after the existing expiry policy updates the shell.
+For a previously decorated run affected by that ordinary retention update, `site`
+republishes its plain shell; the Action then recomposes its exact native panel with the
+historical approval and validates the result as a restored page, and refuses the build if
+either step fails.
 This is the explicit normal expiry transition, not a general historical rerender or
 migration. Nonexpired restored pages remain byte-identical.
 

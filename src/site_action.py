@@ -294,6 +294,9 @@ def run_site_action(
         command += ["--git-dir", str(git_dir)]
     for entry in exclude_runs:
         command += ["--exclude-run", entry]
+    # Each restored viewer run passed validate_history above; site rechecks everything else.
+    for folder in sorted(pages):
+        command += ["--validated-viewer-run", folder.relative_to(reports_dir).as_posix()]
     output = run_site_command(command, env_map)
     composed = False
     for folder in added_run_folders(output):

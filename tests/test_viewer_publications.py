@@ -6,7 +6,7 @@ import shutil
 from pathlib import Path
 
 import pytest
-from livingproof_capability_report.site.assemble import write_published_checksums
+from livingproof_capability_report.site import write_published_checksums
 
 import trusted_viewer
 from reports_restore import SiteError

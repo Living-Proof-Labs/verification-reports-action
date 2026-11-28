@@ -37,11 +37,14 @@ DATES = {
 
 
 def write_checksums(folder: Path) -> None:
-    try:
-        from reports_site import write_published_checksums
-    except ImportError:
-        from livingproof_capability_report.site import write_published_checksums
-    write_published_checksums(folder)
+    """The run folder's SHA256SUMS as the site writes it, so the same input runs on any tree."""
+    names = sorted(
+        p.relative_to(folder).as_posix()
+        for p in folder.rglob("*")
+        if p.is_file() and p.name != "SHA256SUMS"
+    )
+    lines = [f"{hashlib.sha256((folder / n).read_bytes()).hexdigest()}  {n}" for n in names]
+    (folder / "SHA256SUMS").write_text("\n".join(lines) + "\n" if lines else "", encoding="utf-8")
 
 
 def digests(root: Path) -> str:
