@@ -31,7 +31,7 @@ def publication(tmp_path, monkeypatch):
     import viewer_release
 
     monkeypatch.setattr(
-        viewer_release, "fetch_release_viewer", lambda entry: Path(asset).read_bytes()
+        viewer_release, "fetch_release_viewer", lambda entry, token=None: Path(asset).read_bytes()
     )
     config = Path(__file__).parents[1] / "config/viewers/evaluators.json"
     evaluator_file = tmp_path / "evaluators.yml"
@@ -43,7 +43,7 @@ def publication(tmp_path, monkeypatch):
     recording = json.loads((Path(report) / "health.json").read_bytes())
     history[0]["approved_trials"] = [recording["trials"][0]["trial"]]
     monkeypatch.setattr(
-        trusted_viewer, "load_history_viewers", lambda path: history if path else []
+        trusted_viewer, "load_history_viewers", lambda path, token=None: history if path else []
     )
 
     def publish(number, date, enabled=True, version="1.2.0"):
@@ -180,7 +180,7 @@ def test_unapproved_history_refused_without_mutation(publication, monkeypatch, f
     if fault == "plain-shell":
         (first / "index.html").write_text((first / "report.html").read_text())
         write_published_checksums(first)
-    monkeypatch.setattr(trusted_viewer, "load_history_viewers", lambda path: approved)
+    monkeypatch.setattr(trusted_viewer, "load_history_viewers", lambda path, token=None: approved)
     before = snap(first)
     with pytest.raises((SiteError, ValueError)):
         publish(2, "2026-11-29T06:00:00Z", False)
@@ -192,7 +192,7 @@ def test_active_selection_cannot_substitute_for_history_approval(publication, mo
     root, publish = publication
     first = publish(1, "2026-11-28T06:00:00Z")
     before = snap(first)
-    monkeypatch.setattr(trusted_viewer, "load_history_viewers", lambda path: [])
+    monkeypatch.setattr(trusted_viewer, "load_history_viewers", lambda path, token=None: [])
     with pytest.raises(SiteError, match="trusted caller pins"):
         publish(2, "2026-11-29T06:00:00Z", True)
     assert snap(first) == before

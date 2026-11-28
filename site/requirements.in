@@ -1,5 +1,5 @@
-# Released Reporter v3.21.0, commit 0a74c1b688b0a0d62aeb2674482989124b105a3a (adds --validated-viewer-run).
+# Released Reporter v3.21.4, commit f7e3ef1ad68512a92d87270c494268d2d0d69025 (clean source labels and guarded legacy restore).
 # Wheel digest verified against the release asset and SHA256SUMS.
-livingproof-capability-report @ https://github.com/Living-Proof-Labs/livingproof-capability-report/releases/download/v3.21.0/livingproof_capability_report-3.21.0-py3-none-any.whl#sha256=e6f10a2bf8f08795b81b33873b876084abcd13f97bcc081db41e0d627dd5d492
+livingproof-capability-report @ https://github.com/Living-Proof-Labs/livingproof-capability-report/releases/download/v3.21.4/livingproof_capability_report-3.21.4-py3-none-any.whl#sha256=3c2b00b2768f7919796185113463fb2f66d6ca041ea8bd967a1dd21c57961923
 # Same immutable common-library dependency pinned by Reporter's release packaging.
 livingproof-common @ https://github.com/Living-Proof-Labs/livingproof-common/releases/download/v1.0.0/livingproof_common-1.0.0-py3-none-any.whl#sha256=8b7795748b54eeb89610f3716245f45db48ac0474465a5abbf974e7075c1476c
