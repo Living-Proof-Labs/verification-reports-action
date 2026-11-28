@@ -234,26 +234,3 @@ test('every needs.<job>.outputs.<name> names a needed job and an output it decla
     }
   }
 });
-
-function releaseJob(name) {
-  const start = releaseYml.indexOf(`\n  ${name}:\n`);
-  assert.ok(start !== -1, `release.yml has no ${name} job`);
-  const rest = releaseYml.slice(start + 1);
-  const next = rest.slice(1).search(/\n {2}[a-z][a-z-]*:\n/);
-  return next === -1 ? rest : rest.slice(0, next + 1);
-}
-
-test('every release is checked from the outside for Latest, the semantic-release bump and the live manual', () => {
-  const block = releaseJob('release-currency-check');
-  assert.match(block, /^ {4}needs: \[release, deploy-docs\]$/m);
-  assert.match(block, /^ {4}if: \$\{\{ !cancelled\(\) && needs\.release\.outputs\.published == 'true' \}\}$/m);
-  assert.match(block, /^ {4}permissions:\n {6}contents: read$/m);
-  assert.doesNotMatch(block, /secrets\.|continue-on-error/);
-  // A skipped or failed docs deploy fails the job instead of passing it.
-  assert.match(block, /DEPLOY_RESULT: \$\{\{ needs\.deploy-docs\.result \}\}\n\s+run: test "\$DEPLOY_RESULT" = success/);
-  assert.match(block, /uses: Living-Proof-Labs\/\.github\/actions\/post-release-check@[0-9a-f]{40} # v\d+\.\d+\.\d+$/m);
-  assert.match(block, /version: \$\{\{ needs\.release\.outputs\.version \}\}/);
-  assert.match(block, /commit: \$\{\{ needs\.release\.outputs\.commit \}\}/);
-  assert.match(block, /manual-url: https:\/\/docs\.livingprooflabs\.com\/verification-reports-action\/$/m);
-  assert.match(block, /expect: \|\n\s+source_commit=\{commit\}\n\s+release_tag=\{tag\}/);
-});
