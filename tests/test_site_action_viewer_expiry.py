@@ -1,7 +1,9 @@
 # SPDX-License-Identifier: Apache-2.0
 """Rivet's call on #86: when evidence expiry makes `site` rewrite a decorated run as a plain
 page, the action composes its viewer again, and refuses only if that recomposition fails
-validation. The order stays: validate the history, run `site`, then compose viewers.
+validation. A same-run replace is composed as an added run, and a folder that no longer
+holds trusted-viewer/ is not treated as a failed expiry recomposition. The order stays:
+validate the history, run `site`, then compose viewers.
 """
 
 from __future__ import annotations
@@ -19,7 +21,16 @@ OWNER = "Living-Proof-Labs/verification-reports-action"
 RUN = "unitree-g1/stock-mujoco-hallway/runs/1001"
 
 
-def _setup(tmp_path: Path, monkeypatch, *, rewrite: bool, composed=True, valid=True):
+def _setup(
+    tmp_path: Path,
+    monkeypatch,
+    *,
+    rewrite: bool,
+    composed=True,
+    valid=True,
+    added=False,
+    drop_viewer=False,
+):
     run = tmp_path / "reports" / RUN
     (run / "trusted-viewer").mkdir(parents=True)
     (run / "index.html").write_text("decorated page")
@@ -34,6 +45,10 @@ def _setup(tmp_path: Path, monkeypatch, *, rewrite: bool, composed=True, valid=T
     )
     if rewrite:
         body += f"(r / {RUN!r} / 'index.html').write_text('plain page after expiry')\n"
+    if drop_viewer:
+        body += f"import shutil\nshutil.rmtree(r / {RUN!r} / 'trusted-viewer')\n"
+    if added:
+        body += f"print('Added {RUN}')\n"
     exe.write_text(f"#!{sys.executable}\nimport pathlib, sys\n{body}", encoding="utf-8")
     exe.chmod(exe.stat().st_mode | stat.S_IXUSR)
     (tmp_path / "runs").mkdir()
@@ -48,7 +63,9 @@ def _setup(tmp_path: Path, monkeypatch, *, rewrite: bool, composed=True, valid=T
         if composed is None:
             raise site_action.SiteError("Expected one unchanged native evaluator panel")
         if composed:
-            (folder / "index.html").write_text("decorated page")
+            (folder / "index.html").write_text(
+                "decorated page" if existing else "added run page"
+            )
         return composed
 
     def validate_restored(folder, viewers):
@@ -117,3 +134,20 @@ def test_a_failed_history_validation_stops_before_site_runs(tmp_path, monkeypatc
     with pytest.raises(site_action.SiteError, match="no corresponding native panel"):
         site_action.run_site_action(env)
     assert not (tmp_path / "ran").exists()
+
+
+def test_a_same_run_replace_is_composed_as_an_added_run_not_recomposed(tmp_path, monkeypatch):
+    # site replaced the whole run and printed Added; compose it as a new run, not as expiry.
+    env, run, log = _setup(tmp_path, monkeypatch, rewrite=True, added=True)
+    site_action.run_site_action(env)
+    assert log == ["validate_history", "render_fresh existing=False"]
+    assert (run / "index.html").read_text() == "decorated page"
+
+
+def test_a_replaced_run_that_lost_its_trusted_viewer_is_not_recomposed(tmp_path, monkeypatch):
+    # The folder is gone as a viewer run; do not treat the missing panel as a failed expiry
+    # recomposition.
+    env, run, log = _setup(tmp_path, monkeypatch, rewrite=True, drop_viewer=True, composed=False)
+    site_action.run_site_action(env)
+    assert log == ["validate_history"]
+    assert not (run / "trusted-viewer").exists()
