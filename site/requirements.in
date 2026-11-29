@@ -1,6 +1,6 @@
-# Released Reporter v3.24.0, commit cfcc758f7baaa206712a7ef046670114c4e0d516
-# (includes the va#82 run-page stack and video name fix from v3.22.3).
+# Released Reporter v3.25.0, commit 3799ae041093f108c775951320dfdbfbc6342b59
+# (links Run Integrity jargon to the reading guide, capability-report#165).
 # Wheel digest verified against the release asset and SHA256SUMS.
-livingproof-capability-report @ https://github.com/Living-Proof-Labs/livingproof-capability-report/releases/download/v3.24.0/livingproof_capability_report-3.24.0-py3-none-any.whl#sha256=f6c5721e3366ec1366385f84ca991352f21b40c21d0a31a8dea108f26f7cc6f7
+livingproof-capability-report @ https://github.com/Living-Proof-Labs/livingproof-capability-report/releases/download/v3.25.0/livingproof_capability_report-3.25.0-py3-none-any.whl#sha256=5ffc40a710292ae9b07b7da5e5844281586a04d3909384da346f651199164588
 # Same immutable common-library dependency pinned by Reporter's release packaging.
 livingproof-common @ https://github.com/Living-Proof-Labs/livingproof-common/releases/download/v1.0.0/livingproof_common-1.0.0-py3-none-any.whl#sha256=8b7795748b54eeb89610f3716245f45db48ac0474465a5abbf974e7075c1476c

@@ -243,22 +243,22 @@ test('removing the Scenario line removes it from what both trial workflows are g
   }
 });
 
-test('pins name capability-verifier v3.3.1 and the reporter v3.24.0', () => {
+test('pins name capability-verifier v4.1.0 and the reporter v3.25.0', () => {
   const report = readFileSync(new URL('../.github/workflows/report.yml', import.meta.url), 'utf8');
   const verify = readFileSync(new URL('../.github/workflows/verify.yml', import.meta.url), 'utf8');
   const lock = JSON.parse(readFileSync(new URL('./smoke/g1/unitree-g1-stock-mujoco-hallway.lock.json', import.meta.url), 'utf8'));
-  const sha = 'c22b6c65c176b79ad272203a77277aa5bce539b4';
+  const sha = '7dd6dced164fe48a0e621552773aa3d941a5c5ce';
   assert.equal(VERIFIER_WORKFLOW_SHA, sha);
-  assert.equal(VERIFIER_WORKFLOW_TAG, 'v3.3.1');
+  assert.equal(VERIFIER_WORKFLOW_TAG, 'v4.1.0');
   assert.equal(VERIFIER_API_SHA, sha);
-  assert.equal(VERIFIER_API_TAG, 'v3.3.1');
-  assert.match(report, new RegExp(`walk-hallway\\.yml@${sha} # v3\\.3\\.1`));
-  assert.match(report, new RegExp(`scenario\\.yml@${sha} # v3\\.3\\.1`));
-  assert.match(report, new RegExp(`ref: ${VERIFIER_API_SHA} # v3\\.3\\.1`));
-  assert.match(verify, new RegExp(`ref: ${VERIFIER_API_SHA} # v3\\.3\\.1`));
-  assert.equal(lock.releases.reporter.tag, 'v3.24.0');
-  assert.equal(lock.releases.reporter.commit, 'cfcc758f7baaa206712a7ef046670114c4e0d516');
-  assert.equal(lock.releases.verifier.tag, 'v3.3.1');
+  assert.equal(VERIFIER_API_TAG, 'v4.1.0');
+  assert.match(report, new RegExp(`walk-hallway\\.yml@${sha} # v4\\.1\\.0`));
+  assert.match(report, new RegExp(`scenario\\.yml@${sha} # v4\\.1\\.0`));
+  assert.match(report, new RegExp(`ref: ${VERIFIER_API_SHA} # v4\\.1\\.0`));
+  assert.match(verify, new RegExp(`ref: ${VERIFIER_API_SHA} # v4\\.1\\.0`));
+  assert.equal(lock.releases.reporter.tag, 'v3.25.0');
+  assert.equal(lock.releases.reporter.commit, '3799ae041093f108c775951320dfdbfbc6342b59');
+  assert.equal(lock.releases.verifier.tag, 'v4.1.0');
 });
 
 test('the documented capability-verifier pin is the pin the workflows use', () => {
