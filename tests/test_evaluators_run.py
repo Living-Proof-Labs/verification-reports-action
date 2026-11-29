@@ -32,7 +32,7 @@ from evaluators_run import (
     run_downloaded,
 )
 
-PIN = "60cbaa6e38199559b23f4591c0e8234f7e9a0862"
+PIN = "e8e6c9c1fbcc4e632d02ffafbb73c40b2b101bf8"
 
 
 def verifier_src() -> Path:
@@ -772,7 +772,7 @@ def test_a_result_outcome_writes_integrity_lines(tmp_path):
     )
     assert failed is False
     text = (report / "integrity-lines.txt").read_text(encoding="utf-8")
-    assert "Run Integrity: PASS" in text
+    assert "Run Integrity: can be trusted" in text
 
 
 def test_evaluator_timestamps_reach_the_bundle_unchanged(tmp_path):
@@ -820,15 +820,15 @@ def test_evaluator_timestamps_reach_the_bundle_unchanged(tmp_path):
     assert stamps == {"started_at": started_at, "completed_at": completed_at}
 
 
-API_SHA = "60cbaa6e38199559b23f4591c0e8234f7e9a0862"
+API_SHA = "e8e6c9c1fbcc4e632d02ffafbb73c40b2b101bf8"
 
 
-def test_the_loader_checkout_is_capability_verifier_v3_1_5():
+def test_the_loader_checkout_is_capability_verifier_v3_3_0():
     assert PIN == API_SHA
     root = Path(__file__).resolve().parents[1]
     for relative in (".github/workflows/report.yml", ".github/workflows/verify.yml"):
         text = (root / relative).read_text(encoding="utf-8")
-        assert f"ref: {API_SHA} # v3.1.5" in text
+        assert f"ref: {API_SHA} # v3.3.0" in text
     checkout = verifier_src().parent
     head = subprocess.check_output(
         ["git", "-C", str(checkout), "rev-parse", "HEAD"], text=True
