@@ -1,0 +1,11 @@
+{
+  "repository": "Living-Proof-Labs/capability-verifier",
+  "tag": "v3.3.0",
+  "target_commitish": "main",
+  "tagCommit": "e8e6c9c1fbcc4e632d02ffafbb73c40b2b101bf8",
+  "tagObjectType": "commit",
+  "changelogCommit": "33d0f841803ccafc87ae755efb3aa5d40cb1f239",
+  "image": "ghcr.io/living-proof-labs/capability-verifier-hallway",
+  "digest": "sha256:90051870054b888da4e76f932297c6984f354c2ce13b1a35de73186b9fe14846",
+  "body": "## [3.3.0](https://github.com/Living-Proof-Labs/capability-verifier/compare/v3.2.3...v3.3.0) (2026-11-28)\n\n### feat\n\n* say whether the run can be trusted on the integrity line ([#283](https://github.com/Living-Proof-Labs/capability-verifier/issues/283)) ([e8e6c9c](https://github.com/Living-Proof-Labs/capability-verifier/commit/e8e6c9c1fbcc4e632d02ffafbb73c40b2b101bf8))\n* say whether the run can be trusted on the integrity line (capability-report[#164](https://github.com/Living-Proof-Labs/capability-verifier/issues/164)) ([33d0f84](https://github.com/Living-Proof-Labs/capability-verifier/commit/33d0f841803ccafc87ae755efb3aa5d40cb1f239))\n\n### ci\n\n* regenerate the inlined collector for the trust words ([#164](https://github.com/Living-Proof-Labs/capability-verifier/issues/164)) ([6cfd9e3](https://github.com/Living-Proof-Labs/capability-verifier/commit/6cfd9e3024d9e9942f47b1e3e2728a3c22915cc1))\n\n### test\n\n* pin the integrity line against the reporter 3.24.0 verdict band ([2ffb7f4](https://github.com/Living-Proof-Labs/capability-verifier/commit/2ffb7f43fa7c218d885cbda3b83fae01d77159cb)), closes [#164](https://github.com/Living-Proof-Labs/capability-verifier/issues/164) [#171](https://github.com/Living-Proof-Labs/capability-verifier/issues/171)\n* pin the trust words on the integrity line next to the verdict (capability-report[#164](https://github.com/Living-Proof-Labs/capability-verifier/issues/164)) ([3fc1318](https://github.com/Living-Proof-Labs/capability-verifier/commit/3fc1318a9f342fa9443bc336f2e8d1a4447dc513))\n\n\n## Hallway image (linux/amd64, linux/arm64 index)\n\n`ghcr.io/living-proof-labs/capability-verifier-hallway:3.3.0@sha256:90051870054b888da4e76f932297c6984f354c2ce13b1a35de73186b9fe14846`\n\n"
+}
