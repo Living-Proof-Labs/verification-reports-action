@@ -1,10 +1,12 @@
 # SPDX-License-Identifier: Apache-2.0
 """Run the pinned scenario-media step with no lock pin (capability-verifier#277).
 
-The action passes no evaluator-commit, so every action caller reaches the step's no-pin
-branch. That branch maps the world check's exit status: 10 means the evidence has a world
-document (fail loudly), 11 means none (write NO-MEDIA-RESULTS.txt and succeed), and any
-other status means it could not tell and must fail. The text of the pinned workflow only
+The action passes no evaluator-commit, so an action caller whose declared Scenario line
+routes to the wrapper reaches the step's no-pin branch. That branch maps the world check's
+exit status: 10 means the evidence has a world document (fail loudly), 11 means none (write
+NO-MEDIA-RESULTS.txt and succeed), and any other status means it could not tell and must
+fail. Since capability-verifier v4.0.0 an empty declaration is skip: no Scenario card and
+no world check (capability-verifier#292). The text of the pinned workflow only
 shows the branch exists; these tests run the pinned step itself with a stand-in python3
 that returns each status, so a pin that moves to a release with a different no-pin branch
 fails here.
@@ -40,7 +42,10 @@ def _step_script() -> str:
     return "\n".join(body)
 
 
-def _run(tmp_path: Path, status: int):
+SCENARIO_LINE = "Living-Proof-Labs/livingproof-evaluator-scenario@v1.8.0/livingproof-evaluator.json"
+
+
+def _run(tmp_path: Path, status: int, *, evaluators: str = SCENARIO_LINE, route: str = "wrapper"):
     work = tmp_path / "work"
     (work / "evidence").mkdir(parents=True)
     (work / "evidence" / "manifest.json").write_text("{}\n", encoding="utf-8")
@@ -50,9 +55,13 @@ def _run(tmp_path: Path, status: int):
     python3 = bindir / "python3"
     python3.write_text(f"#!/bin/sh\nexit {status}\n")
     python3.chmod(python3.stat().st_mode | stat.S_IXUSR)
+    # Stand-in for `uv run --no-sync python -m capability_verifier.evaluators route`.
+    uv = bindir / "uv"
+    uv.write_text(f"#!/bin/sh\nprintf '%s\\n' '{route}'\n")
+    uv.chmod(uv.stat().st_mode | stat.S_IXUSR)
     env = {
         "PATH": f"{bindir}{os.pathsep}/usr/bin{os.pathsep}/bin",
-        "EVALUATORS": "",
+        "EVALUATORS": evaluators,
         "EVALUATOR_COMMIT": "",
         "EVALUATOR_REPOSITORY": "",
         "EVALUATOR_TAG": "",
@@ -94,3 +103,13 @@ def test_any_other_status_fails_without_the_note(tmp_path, status):
     assert done.returncode != 0
     assert "could not tell whether the evidence has a world document" in done.stderr
     assert not notes
+
+
+def test_an_empty_declaration_is_skip_with_no_world_check_and_no_scenario_card(tmp_path):
+    # capability-verifier v4.0.0 removed the undeclared Scenario fallback: no line, no card.
+    done, notes = _run(tmp_path, 10, evaluators="")
+    assert done.returncode == 0, done.stderr
+    assert not notes
+    skip = tmp_path / "work" / "evaluator-results" / "NO-SCENARIO-RESULTS.txt"
+    assert skip.read_text(encoding="utf-8") == "no scenario evaluator declared\n"
+    assert not (tmp_path / "work" / "evaluator-results" / "livingproof-scenario-media").exists()

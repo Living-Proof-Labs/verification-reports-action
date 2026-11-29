@@ -1,0 +1,11 @@
+{
+  "repository": "Living-Proof-Labs/capability-verifier",
+  "tag": "v4.1.0",
+  "target_commitish": "main",
+  "tagCommit": "7dd6dced164fe48a0e621552773aa3d941a5c5ce",
+  "tagObjectType": "commit",
+  "changelogCommit": "338844bddc7bd3dab1098cfc91a665a02aa66418",
+  "image": "ghcr.io/living-proof-labs/capability-verifier-hallway",
+  "digest": "sha256:ababa95f4d7db8c53c2ec71a8057c1e059675d10064eda105038cc57d965fc87",
+  "body": "## [4.1.0](https://github.com/Living-Proof-Labs/capability-verifier/compare/v4.0.0...v4.1.0) (2026-11-29)\n\n### feat\n\n* pin the evaluator contract at v1.12.1 ([#295](https://github.com/Living-Proof-Labs/capability-verifier/issues/295)) ([338844b](https://github.com/Living-Proof-Labs/capability-verifier/commit/338844bddc7bd3dab1098cfc91a665a02aa66418))\n* pin the evaluator contract at v1.12.1 ([#295](https://github.com/Living-Proof-Labs/capability-verifier/issues/295)) ([#296](https://github.com/Living-Proof-Labs/capability-verifier/issues/296)) ([7dd6dce](https://github.com/Living-Proof-Labs/capability-verifier/commit/7dd6dced164fe48a0e621552773aa3d941a5c5ce))\n\n### test\n\n* accept a result with facts and refuse invalid rows ([1dafff8](https://github.com/Living-Proof-Labs/capability-verifier/commit/1dafff83fae23b6dcdae8fc614c5c9a16ac87745))\n* store facts byte-for-byte and discard a refused result ([#295](https://github.com/Living-Proof-Labs/capability-verifier/issues/295)) ([8c83306](https://github.com/Living-Proof-Labs/capability-verifier/commit/8c833062d699273e7a990d542058db17b8f0d40c))\n\n\n## Hallway image (linux/amd64, linux/arm64 index)\n\n`ghcr.io/living-proof-labs/capability-verifier-hallway:4.1.0@sha256:ababa95f4d7db8c53c2ec71a8057c1e059675d10064eda105038cc57d965fc87`\n"
+}
