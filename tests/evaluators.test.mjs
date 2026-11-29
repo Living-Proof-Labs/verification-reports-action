@@ -279,6 +279,8 @@ test('docs/workflow.md says no Scenario card appears unless the run declares one
   assert.match(workflow, /No Scenario card appears unless the run declares a Scenario line\./);
   assert.doesNotMatch(workflow, /still gets a grade/);
   assert.doesNotMatch(workflow, /scenario package inside the pinned capability-verifier/);
+  assert.match(workflow, /This list declares only Run Integrity, so the report gets a Run Integrity card and no Scenario card:/);
+  assert.match(workflow, /- Living-Proof-Labs\/livingproof-evaluator-scenario@v[0-9]+\.[0-9]+\.[0-9]+\/livingproof-evaluator\.json/);
 });
 
 test('a multiline plan output uses the github delimiter form', () => {
