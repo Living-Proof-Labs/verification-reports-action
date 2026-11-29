@@ -21,6 +21,10 @@ The third publication expires the first two runs' evidence (retention 7 days).
 - `livingproof-health-viewer.html`: the Health v1.4.0 release asset, SHA-256
   `9c08b355…0995`, as pinned in `config/viewers/evaluators.json`.
 - `before/`: main `d135c2d` (its own renderer and #74 hooks, reporter v3.19.0).
+  `viewer.SHA256SUMS` and `viewer-history-only.SHA256SUMS` were regenerated with reporter
+  v3.27.7. Its only change to these trees is capability-report#183 (`ee760d2`), which adds a
+  script after each trusted viewer frame to size it to its content. That changes each composed
+  run's `index.html` and its `SHA256SUMS`. `plain.SHA256SUMS` is still main `d135c2d`'s list.
 
 `tests/test_viewer_parity.py` rebuilds all three cases with this branch and compares them to
 `before/` byte for byte. To repeat on another tree:
