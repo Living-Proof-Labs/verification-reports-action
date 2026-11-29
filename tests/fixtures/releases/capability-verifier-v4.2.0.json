@@ -1,0 +1,11 @@
+{
+  "repository": "Living-Proof-Labs/capability-verifier",
+  "tag": "v4.2.0",
+  "target_commitish": "main",
+  "tagCommit": "557ff91b5e0329407a436725f1e0b43cf58e1942",
+  "tagObjectType": "commit",
+  "changelogCommit": "90eca36940d4f6bf17a6078aaed0d3a455f89890",
+  "image": "ghcr.io/living-proof-labs/capability-verifier-hallway",
+  "digest": "sha256:badcaf69b080857e1e0d93e1b8228a51c4ecbf930e6d0739c932f53296dd7e5f",
+  "body": "## [4.2.0](https://github.com/Living-Proof-Labs/capability-verifier/compare/v4.1.0...v4.2.0) (2026-11-29)\n\n### feat\n\n* pin the evaluator contract at v1.13.0 ([#297](https://github.com/Living-Proof-Labs/capability-verifier/issues/297)) ([90eca36](https://github.com/Living-Proof-Labs/capability-verifier/commit/90eca36940d4f6bf17a6078aaed0d3a455f89890))\n* pin the evaluator contract at v1.13.0 ([#297](https://github.com/Living-Proof-Labs/capability-verifier/issues/297)) ([#298](https://github.com/Living-Proof-Labs/capability-verifier/issues/298)) ([557ff91](https://github.com/Living-Proof-Labs/capability-verifier/commit/557ff91b5e0329407a436725f1e0b43cf58e1942))\n\n### test\n\n* accept catalog root conditionals and refuse them elsewhere ([b34fa85](https://github.com/Living-Proof-Labs/capability-verifier/commit/b34fa85e044305a6c4d8e3715e36d8512a83ba50))\n* refuse misnamed catalog root conditionals and write nothing ([#297](https://github.com/Living-Proof-Labs/capability-verifier/issues/297)) ([5956f0c](https://github.com/Living-Proof-Labs/capability-verifier/commit/5956f0cb72fa18965869040e8570368bf5870d12))\n\n\n## Hallway image (linux/amd64, linux/arm64 index)\n\n`ghcr.io/living-proof-labs/capability-verifier-hallway:4.2.0@sha256:badcaf69b080857e1e0d93e1b8228a51c4ecbf930e6d0739c932f53296dd7e5f`\n"
+}

@@ -367,7 +367,7 @@ jobs:
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           repository: Living-Proof-Labs/capability-verifier
-          ref: 7dd6dced164fe48a0e621552773aa3d941a5c5ce # v4.1.0
+          ref: 557ff91b5e0329407a436725f1e0b43cf58e1942 # v4.2.0
           path: capability-verifier
           persist-credentials: false
       - name: Install capability-verifier

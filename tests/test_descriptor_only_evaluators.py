@@ -48,8 +48,8 @@ RUN = (
 EVIDENCE = RUN / "evidence" / "manifest.json"
 RECORDED = json.loads((RUN / "report.json").read_text(encoding="utf-8"))
 COMMIT = "c" * 40
-CONTRACT = ("Living-Proof-Labs/livingproof-evaluator", "v1.12.1")
-CONTRACT_COMMIT = "e9ca4f864977fae90e88fbc345adb89a81466d00"
+CONTRACT = ("Living-Proof-Labs/livingproof-evaluator", "v1.13.0")
+CONTRACT_COMMIT = "109f25cbe83ad0f01f6f773737c10e7fb5092dec"
 EXAMPLE_LINE = "Living-Proof-Labs/example-trial-count@v0.1.0/livingproof-evaluator.json"
 HEALTH_ID = "livingproof-health"
 EXAMPLE_ID = "example-trial-count"
