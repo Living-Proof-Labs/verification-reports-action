@@ -243,22 +243,22 @@ test('removing the Scenario line removes it from what both trial workflows are g
   }
 });
 
-test('pins name capability-verifier v4.2.0 and the reporter v3.26.0', () => {
+test('pins name capability-verifier v4.2.1 and the reporter v3.27.0', () => {
   const report = readFileSync(new URL('../.github/workflows/report.yml', import.meta.url), 'utf8');
   const verify = readFileSync(new URL('../.github/workflows/verify.yml', import.meta.url), 'utf8');
   const lock = JSON.parse(readFileSync(new URL('./smoke/g1/unitree-g1-stock-mujoco-hallway.lock.json', import.meta.url), 'utf8'));
-  const sha = '557ff91b5e0329407a436725f1e0b43cf58e1942';
+  const sha = '68b6c56e96e6c1d6a91b1e3fa06da69e650d482a';
   assert.equal(VERIFIER_WORKFLOW_SHA, sha);
-  assert.equal(VERIFIER_WORKFLOW_TAG, 'v4.2.0');
+  assert.equal(VERIFIER_WORKFLOW_TAG, 'v4.2.1');
   assert.equal(VERIFIER_API_SHA, sha);
-  assert.equal(VERIFIER_API_TAG, 'v4.2.0');
-  assert.match(report, new RegExp(`walk-hallway\\.yml@${sha} # v4\\.2\\.0`));
-  assert.match(report, new RegExp(`scenario\\.yml@${sha} # v4\\.2\\.0`));
-  assert.match(report, new RegExp(`ref: ${VERIFIER_API_SHA} # v4\\.2\\.0`));
-  assert.match(verify, new RegExp(`ref: ${VERIFIER_API_SHA} # v4\\.2\\.0`));
-  assert.equal(lock.releases.reporter.tag, 'v3.26.0');
-  assert.equal(lock.releases.reporter.commit, 'e06f1084c131bbf15d73636296f6dba356712e1c');
-  assert.equal(lock.releases.verifier.tag, 'v4.2.0');
+  assert.equal(VERIFIER_API_TAG, 'v4.2.1');
+  assert.match(report, new RegExp(`walk-hallway\\.yml@${sha} # v4\\.2\\.1`));
+  assert.match(report, new RegExp(`scenario\\.yml@${sha} # v4\\.2\\.1`));
+  assert.match(report, new RegExp(`ref: ${VERIFIER_API_SHA} # v4\\.2\\.1`));
+  assert.match(verify, new RegExp(`ref: ${VERIFIER_API_SHA} # v4\\.2\\.1`));
+  assert.equal(lock.releases.reporter.tag, 'v3.27.0');
+  assert.equal(lock.releases.reporter.commit, '76b1a3ebe1aef3dff468ed620fb5032a9c25236e');
+  assert.equal(lock.releases.verifier.tag, 'v4.2.1');
 });
 
 test('the documented capability-verifier pin is the pin the workflows use', () => {
@@ -295,6 +295,55 @@ test('a multiline plan output uses the github delimiter form', () => {
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
+});
+
+test('every verifier and reporter pin, the smoke lock and the release fixture name one release each', () => {
+  const read = (relative) => readFileSync(new URL(`../${relative}`, import.meta.url), 'utf8');
+  const lock = JSON.parse(read('tests/smoke/g1/unitree-g1-stock-mujoco-hallway.lock.json'));
+  // capability-verifier: one commit and one tag everywhere.
+  assert.equal(VERIFIER_API_SHA, VERIFIER_WORKFLOW_SHA);
+  assert.equal(VERIFIER_API_TAG, VERIFIER_WORKFLOW_TAG);
+  const sha = VERIFIER_WORKFLOW_SHA;
+  const tag = VERIFIER_WORKFLOW_TAG;
+  for (const file of ['.github/workflows/report.yml', '.github/workflows/verify.yml']) {
+    const text = read(file);
+    const uses = [...text.matchAll(/capability-verifier\/\.github\/workflows\/[\w-]+\.yml@(\S+)(?: # (\S+))?/g)];
+    const refs = [...text.matchAll(/^\s+ref: ([0-9a-f]{40}) # (\S+)$/gm)];
+    assert.ok(uses.length + refs.length > 0, `${file} pins capability-verifier`);
+    for (const [line, ref, comment] of [...uses, ...refs]) {
+      assert.equal(ref, sha, `${file}: ${line}`);
+      assert.equal(comment, tag, `${file}: ${line}`);
+    }
+  }
+  assert.equal(lock.releases.verifier.tag, tag, 'the smoke lock verifier tag must peel to the pinned commit');
+  const fixtureName = `capability-verifier-${tag}.json`;
+  const fixture = JSON.parse(read(`tests/fixtures/releases/${fixtureName}`));
+  assert.equal(fixture.tag, tag);
+  assert.equal(fixture.tagCommit, sha);
+  for (const file of ['tests/resolved-pins.test.mjs', 'tests/real-locks.test.mjs']) {
+    assert.ok(read(file).includes(`fixtures/releases/${fixtureName}`), `${file} reads ${fixtureName}`);
+  }
+  // capability-report: one version, one wheel digest and one commit everywhere.
+  const requirementsIn = read('site/requirements.in');
+  const wheel = /releases\/download\/v(\d+\.\d+\.\d+)\/livingproof_capability_report-(\d+\.\d+\.\d+)-py3-none-any\.whl/g;
+  const versions = (text) => [...text.matchAll(wheel)].flatMap((match) => [match[1], match[2]]);
+  const reporter = versions(requirementsIn)[0];
+  assert.ok(reporter, 'site/requirements.in pins a released Reporter wheel');
+  for (const file of ['site/requirements.in', 'site/requirements.txt', 'pyproject.toml', 'uv.lock']) {
+    const found = versions(read(file));
+    assert.ok(found.length > 0, `${file} pins the Reporter wheel`);
+    assert.deepEqual([...new Set(found)], [reporter], `${file} names Reporter ${reporter} only`);
+  }
+  assert.match(read('pyproject.toml'), new RegExp(`"livingproof-capability-report==${reporter.replaceAll('.', '\\.')}"`));
+  assert.match(read('uv.lock'), new RegExp(`name = "livingproof-capability-report"\\nversion = "${reporter.replaceAll('.', '\\.')}"`));
+  const digest = (text) => [...text.matchAll(/livingproof_capability_report-[\d.]+-py3-none-any\.whl(?:#sha256=|", hash = "sha256:)([0-9a-f]{64})/g)].map((match) => match[1]);
+  const digests = new Set([requirementsIn, read('site/requirements.txt'), read('uv.lock')].flatMap(digest));
+  assert.equal(digests.size, 1, `one Reporter wheel digest, found ${[...digests]}`);
+  assert.equal(lock.releases.reporter.tag, `v${reporter}`);
+  const commit = requirementsIn.match(/^# Released Reporter v([\d.]+), commit ([0-9a-f]{40})$/m);
+  assert.ok(commit, 'site/requirements.in names the Reporter release commit');
+  assert.equal(commit[1], reporter);
+  assert.equal(lock.releases.reporter.commit, commit[2], 'the smoke lock reporter commit is the site pin commit');
 });
 
 test('the real G1 producer and site use the same Reporter release', () => {
