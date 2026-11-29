@@ -1,0 +1,11 @@
+{
+  "repository": "Living-Proof-Labs/capability-verifier",
+  "tag": "v3.3.1",
+  "target_commitish": "main",
+  "tagCommit": "c22b6c65c176b79ad272203a77277aa5bce539b4",
+  "tagObjectType": "commit",
+  "changelogCommit": "d95ab13a26964f6ccf933689f76b0560562be8fc",
+  "image": "ghcr.io/living-proof-labs/capability-verifier-hallway",
+  "digest": "sha256:5c9c5ae25f624d95f4a8c7757d7ef48de15c53e1181b9cc96100c6ba3efcbaac",
+  "body": "## [3.3.1](https://github.com/Living-Proof-Labs/capability-verifier/compare/v3.3.0...v3.3.1) (2026-11-29)\n\n### ci\n\n* run collect.py from the workflow-source checkout instead of an inlined copy ([d95ab13](https://github.com/Living-Proof-Labs/capability-verifier/commit/d95ab13a26964f6ccf933689f76b0560562be8fc)), closes [#286](https://github.com/Living-Proof-Labs/capability-verifier/issues/286)\n* run collect.py from the workflow-source checkout instead of an inlined copy ([#289](https://github.com/Living-Proof-Labs/capability-verifier/issues/289)) ([c22b6c6](https://github.com/Living-Proof-Labs/capability-verifier/commit/c22b6c65c176b79ad272203a77277aa5bce539b4))\n\n### test\n\n* pin what lets collect.py run as a bare script in the report container ([7134dbd](https://github.com/Living-Proof-Labs/capability-verifier/commit/7134dbd13fbb093ae6a15fa48ba3e682f3cd8150))\n* require the report job to run collect.py from a checkout, with no inlined copy ([03bbfe8](https://github.com/Living-Proof-Labs/capability-verifier/commit/03bbfe8a0a107fefd5840dc0c1746d4df6a01447)), closes [capability-verifier#286](https://github.com/Living-Proof-Labs/capability-verifier/issues/286)\n\n\n## Hallway image (linux/amd64, linux/arm64 index)\n\n`ghcr.io/living-proof-labs/capability-verifier-hallway:3.3.1@sha256:5c9c5ae25f624d95f4a8c7757d7ef48de15c53e1181b9cc96100c6ba3efcbaac`\n"
+}
