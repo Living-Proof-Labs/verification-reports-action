@@ -125,6 +125,9 @@ Once the second pair is independently approved with this candidate, the first ne
 release can restore the old publisher and the next ordinary release can restore
 the new publisher without another policy edit. An evaluator-only pin bump leaves
 both workflow files unchanged. Future workflow edits still need an explicit exact
-pair review. The production-layout three-publication test now uses the actual
+pair review. The third pair is the collaboration-guidelines
+v9.10.6 pin bump ([.github#208](https://github.com/Living-Proof-Labs/.github/issues/208)):
+only the shared-workflow `uses:` commit and its comment change in `release.yml` and
+`docs.yml`, and the v4.1.1 pair stays approved so that publication still restores. The production-layout three-publication test now uses the actual
 `restore-root` input with no adapter and changes mocked authenticated publisher
 source between archives while the approval policy remains byte-identical.

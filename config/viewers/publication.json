@@ -15,6 +15,10 @@
     {
       ".github/workflows/release.yml": "cbbff6e61ead6bd09701b50a573f3af2f60006fb7a9737f912c06c23030aa145",
       ".github/workflows/docs.yml": "ba7862d86af7813422975995a6e6d0acdb1bda87f8448242ccdaf4515ae71ed4"
+    },
+    {
+      ".github/workflows/release.yml": "6c3b37b430e3705126c6848d0ccbcad8ff974638370e2a0e16f450bc4011c609",
+      ".github/workflows/docs.yml": "59931e7f8b0b28fabcebf604959022eb1aeb1bf4b6ac489bbce39662aff893b7"
     }
   ]
 }
