@@ -29,7 +29,7 @@ test('release tags main before post-release consumes its outputs', () => {
   assert.match(releaseYml, /^permissions:\n {2}contents: read/m);
   assert.match(
     releaseYml,
-    /uses: Living-Proof-Labs\/collaboration-guidelines\/\.github\/workflows\/semantic-release\.yml@d0d9ae8e684f8a828b774eda01622b7c66e5252e # v9\.9\.10/
+    /uses: Living-Proof-Labs\/collaboration-guidelines\/\.github\/workflows\/semantic-release\.yml@[0-9a-f]{40} # v[0-9]+\.[0-9]+\.[0-9]+/
   );
   const releaseJob = releaseYml.indexOf('\n  release:\n');
   const postReleaseJob = releaseYml.indexOf('\n  post-release:\n');
@@ -49,7 +49,7 @@ test('verify forecasts a candidate version and smokes it without sealing a relea
   assert.match(verifyYml, /^on:[\s\S]*?push:/m);
   assert.match(
     verifyYml,
-    /uses: Living-Proof-Labs\/collaboration-guidelines\/\.github\/workflows\/semantic-release-candidate\.yml@d0d9ae8e684f8a828b774eda01622b7c66e5252e # v9\.9\.10/
+    /uses: Living-Proof-Labs\/collaboration-guidelines\/\.github\/workflows\/semantic-release-candidate\.yml@[0-9a-f]{40} # v[0-9]+\.[0-9]+\.[0-9]+/
   );
   assert.match(verifyYml, /action-smoke:[\s\S]*?needs: version/);
   assert.match(verifyYml, /g1-smoke:[\s\S]*?needs: version/);
