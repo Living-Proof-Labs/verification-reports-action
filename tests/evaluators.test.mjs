@@ -243,22 +243,22 @@ test('removing the Scenario line removes it from what both trial workflows are g
   }
 });
 
-test('pins name capability-verifier v4.1.0 and the reporter v3.26.0', () => {
+test('pins name capability-verifier v4.2.0 and the reporter v3.26.0', () => {
   const report = readFileSync(new URL('../.github/workflows/report.yml', import.meta.url), 'utf8');
   const verify = readFileSync(new URL('../.github/workflows/verify.yml', import.meta.url), 'utf8');
   const lock = JSON.parse(readFileSync(new URL('./smoke/g1/unitree-g1-stock-mujoco-hallway.lock.json', import.meta.url), 'utf8'));
-  const sha = '7dd6dced164fe48a0e621552773aa3d941a5c5ce';
+  const sha = '557ff91b5e0329407a436725f1e0b43cf58e1942';
   assert.equal(VERIFIER_WORKFLOW_SHA, sha);
-  assert.equal(VERIFIER_WORKFLOW_TAG, 'v4.1.0');
+  assert.equal(VERIFIER_WORKFLOW_TAG, 'v4.2.0');
   assert.equal(VERIFIER_API_SHA, sha);
-  assert.equal(VERIFIER_API_TAG, 'v4.1.0');
-  assert.match(report, new RegExp(`walk-hallway\\.yml@${sha} # v4\\.1\\.0`));
-  assert.match(report, new RegExp(`scenario\\.yml@${sha} # v4\\.1\\.0`));
-  assert.match(report, new RegExp(`ref: ${VERIFIER_API_SHA} # v4\\.1\\.0`));
-  assert.match(verify, new RegExp(`ref: ${VERIFIER_API_SHA} # v4\\.1\\.0`));
+  assert.equal(VERIFIER_API_TAG, 'v4.2.0');
+  assert.match(report, new RegExp(`walk-hallway\\.yml@${sha} # v4\\.2\\.0`));
+  assert.match(report, new RegExp(`scenario\\.yml@${sha} # v4\\.2\\.0`));
+  assert.match(report, new RegExp(`ref: ${VERIFIER_API_SHA} # v4\\.2\\.0`));
+  assert.match(verify, new RegExp(`ref: ${VERIFIER_API_SHA} # v4\\.2\\.0`));
   assert.equal(lock.releases.reporter.tag, 'v3.26.0');
   assert.equal(lock.releases.reporter.commit, 'e06f1084c131bbf15d73636296f6dba356712e1c');
-  assert.equal(lock.releases.verifier.tag, 'v4.1.0');
+  assert.equal(lock.releases.verifier.tag, 'v4.2.0');
 });
 
 test('the documented capability-verifier pin is the pin the workflows use', () => {
@@ -279,6 +279,8 @@ test('docs/workflow.md says no Scenario card appears unless the run declares one
   assert.match(workflow, /No Scenario card appears unless the run declares a Scenario line\./);
   assert.doesNotMatch(workflow, /still gets a grade/);
   assert.doesNotMatch(workflow, /scenario package inside the pinned capability-verifier/);
+  assert.match(workflow, /This list declares only Run Integrity, so the report gets a Run Integrity card and no Scenario card:/);
+  assert.match(workflow, /- Living-Proof-Labs\/livingproof-evaluator-scenario@v[0-9]+\.[0-9]+\.[0-9]+\/livingproof-evaluator\.json/);
 });
 
 test('a multiline plan output uses the github delimiter form', () => {

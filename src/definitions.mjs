@@ -45,16 +45,18 @@ export function githubApiUrl(api, parts, { query = null, label = 'GitHub API pat
 }
 
 /** capability-verifier release the report workflow calls. Plan refuses a tag that peels elsewhere. */
-export const VERIFIER_WORKFLOW_SHA = '7dd6dced164fe48a0e621552773aa3d941a5c5ce';
-export const VERIFIER_WORKFLOW_TAG = 'v4.1.0';
+export const VERIFIER_WORKFLOW_SHA = '557ff91b5e0329407a436725f1e0b43cf58e1942';
+export const VERIFIER_WORKFLOW_TAG = 'v4.2.0';
 /**
- * capability-verifier checkout the collect job runs. v3 is the loader API:
- * `_attach_not_run` requires `evaluator`, and `collect` no longer takes
- * `integrity_job`. v3.1 runs a declared Scenario line through the loader, so the
- * trial workflows (VERIFIER_WORKFLOW_SHA) and this checkout are the same release.
+ * capability-verifier checkout the collect job runs: the loader that validates
+ * each declared descriptor against the pinned evaluator contract (v1.13.0 from
+ * v4.2.0, which allows the {specs_root} and {worlds_root} conditionals) and
+ * places the results. Since v4.0.0 there is no undeclared Scenario fallback: a
+ * run with no Scenario line gets no Scenario card. The trial workflows
+ * (VERIFIER_WORKFLOW_SHA) and this checkout are the same release.
  */
-export const VERIFIER_API_SHA = '7dd6dced164fe48a0e621552773aa3d941a5c5ce';
-export const VERIFIER_API_TAG = 'v4.1.0';
+export const VERIFIER_API_SHA = '557ff91b5e0329407a436725f1e0b43cf58e1942';
+export const VERIFIER_API_TAG = 'v4.2.0';
 export const VERIFIER_OWNER = 'Living-Proof-Labs/capability-verifier';
 
 /** This repository. Fixture reports are produced only when it calls its own workflow. */
