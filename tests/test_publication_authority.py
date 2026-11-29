@@ -262,7 +262,7 @@ def test_production_configuration_matches_only_reviewable_workflow_pairs():
 
     root = Path(__file__).parents[1]
     policy = json.loads((root / "config/viewers/publication.json").read_text())
-    assert len(policy["source_revisions"]) == 2
+    assert len(policy["source_revisions"]) == 3
     assert policy["source_revisions"][0] == {
         ".github/workflows/release.yml": (
             "cbbff6e61ead6bd09701b50a573f3af2f60006fb7a9737f912c06c23030aa145"
@@ -271,7 +271,17 @@ def test_production_configuration_matches_only_reviewable_workflow_pairs():
             "03ab8c7ede263c71f169ae52055256ffca72155881666d06542ff2cbed7d5bae"
         ),
     }
+    # The pair deployed through v4.1.1 (6a34189) stays approved so the first
+    # release after the v9.10.6 guidelines bump can restore that publication.
     assert policy["source_revisions"][1] == {
+        ".github/workflows/release.yml": (
+            "cbbff6e61ead6bd09701b50a573f3af2f60006fb7a9737f912c06c23030aa145"
+        ),
+        ".github/workflows/docs.yml": (
+            "ba7862d86af7813422975995a6e6d0acdb1bda87f8448242ccdaf4515ae71ed4"
+        ),
+    }
+    assert policy["source_revisions"][2] == {
         path: hashlib.sha256((root / path).read_bytes()).hexdigest()
         for path in policy["source_revisions"][0]
     }
