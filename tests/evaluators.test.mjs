@@ -273,6 +273,14 @@ test('the documented capability-verifier pin is the pin the workflows use', () =
   }
 });
 
+test('docs/workflow.md says no Scenario card appears unless the run declares one (cv v4)', () => {
+  const workflow = readFileSync(new URL('../docs/workflow.md', import.meta.url), 'utf8');
+  assert.ok(Number(VERIFIER_WORKFLOW_TAG.slice(1).split('.')[0]) >= 4, 'the pinned verifier has no bundled Scenario grade');
+  assert.match(workflow, /No Scenario card appears unless the run declares a Scenario line\./);
+  assert.doesNotMatch(workflow, /still gets a grade/);
+  assert.doesNotMatch(workflow, /scenario package inside the pinned capability-verifier/);
+});
+
 test('a multiline plan output uses the github delimiter form', () => {
   const root = mkdtempSync(path.join(tmpdir(), 'vra-output-'));
   try {
