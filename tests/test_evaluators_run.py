@@ -772,7 +772,7 @@ def test_a_result_outcome_writes_integrity_lines(tmp_path):
     )
     assert failed is False
     text = (report / "integrity-lines.txt").read_text(encoding="utf-8")
-    assert "Run Integrity: PASS" in text
+    assert "Run Integrity: can be trusted" in text
 
 
 def test_evaluator_timestamps_reach_the_bundle_unchanged(tmp_path):

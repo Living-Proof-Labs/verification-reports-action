@@ -90,12 +90,12 @@ def test_the_replay_is_identical_with_genuine_health_and_without_it(loader, tmp_
         (r["report_dir"] / "integrity-lines.txt").read_text(encoding="utf-8")
         for r in (with_health, without)
     ]
-    assert lines == ["Run Integrity: PASS\n"] * 2
+    assert lines == ["Run Integrity: can be trusted\n"] * 2
     # place_lines copies those lines into the rendered reports; writing the
     # file alone is not enough.
     for run in (with_health, without):
         for name in ("report.md", "report.txt", "report.html"):
             text = (run["report_dir"] / name).read_text(encoding="utf-8")
-            assert "Run Integrity: PASS" in text, (
+            assert "Run Integrity: can be trusted" in text, (
                 f"{name} must contain the placed Run Integrity line, not only integrity-lines.txt"
             )
