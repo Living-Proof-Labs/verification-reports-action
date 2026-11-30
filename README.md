@@ -81,7 +81,6 @@ Excerpt from `evaluators.yml`:
 ```yaml
 - Living-Proof-Labs/livingproof-evaluator-scenario@v1.6.0/livingproof-evaluator.json
 - Living-Proof-Labs/livingproof-evaluator-run@v1.9.2/livingproof-evaluator.json
-- Living-Proof-Labs/livingproof-evaluator-health@v1.4.1/livingproof-evaluator.json
 ```
 
 The hallway definition is [`tests/smoke/g1/unitree-g1-stock-mujoco-hallway.toml`](https://github.com/Living-Proof-Labs/verification-reports-action/blob/main/tests/smoke/g1/unitree-g1-stock-mujoco-hallway.toml), with its lock at [`unitree-g1-stock-mujoco-hallway.lock.json`](https://github.com/Living-Proof-Labs/verification-reports-action/blob/main/tests/smoke/g1/unitree-g1-stock-mujoco-hallway.lock.json).
@@ -116,7 +115,7 @@ An evaluator is a check that reads a run and adds a card to the report, such as 
 
 Each line has the form `owner/repo@<vX.Y.Z or 40-hex sha>/path.json`, pinned like the action itself, and points at a descriptor validated against `livingproof-evaluator-implementation/1`.
 
-If you want to write your own evaluator, start with the Health descriptor [`livingproof-evaluator.json`](https://github.com/Living-Proof-Labs/livingproof-evaluator-health/blob/v1.2.0/livingproof-evaluator.json), the schema [`implementation.schema.json`](https://github.com/Living-Proof-Labs/livingproof-evaluator/blob/main/schema/implementation.schema.json), and the explainer [`implementation-descriptor.md`](https://github.com/Living-Proof-Labs/livingproof-evaluator/blob/main/docs/implementation-descriptor.md).
+If you want to write your own evaluator, start with the schema [`implementation.schema.json`](https://github.com/Living-Proof-Labs/livingproof-evaluator/blob/main/schema/implementation.schema.json) and the explainer [`implementation-descriptor.md`](https://github.com/Living-Proof-Labs/livingproof-evaluator/blob/main/docs/implementation-descriptor.md).
 
 Leave `evaluators` empty when the run should not declare any. An evaluator that reads recorded media needs `media: true`. How a path or an inline list is passed on is in [docs/workflow.md](docs/workflow.md).
 
@@ -178,7 +177,7 @@ Before any trial, the plan resolves each pinned release and refuses the run when
 
 ### Release
 
-`Verify` runs on pull requests, merge groups, and pushes to `main`. Pull requests into `main` get a unique candidate version from `semantic-release-candidate.yml`. The mock robot smoke runs the report workflow on this repository's fixture definitions and uploads `smoke-report-<version>` from the `verification-report` artifact. The real G1 smoke runs the report workflow on the Unitree G1 stock MuJoCo hallway, `Living-Proof-Labs/livingproof-unitree-g1` at `v2.3.34`, with one trial, through capability-verifier. Scenario, Run Integrity and Health come from `evaluators.yml`. It uploads `g1-smoke-report-<version>` from the `g1-verification-report` artifact. The site smoke job builds the static `reports/` section from the mock report in CI. That fixture smoke is not published. Each release publishes the real G1 smoke report from the same Verify run as the public reports index: [Unitree G1 report](https://docs.livingprooflabs.com/verification-reports-action/reports/). The stable hallway page stays at [reports/g1/unitree-g1/stock-mujoco-hallway/latest/](https://docs.livingprooflabs.com/verification-reports-action/reports/g1/unitree-g1/stock-mujoco-hallway/latest/).
+`Verify` runs on pull requests, merge groups, and pushes to `main`. Pull requests into `main` get a unique candidate version from `semantic-release-candidate.yml`. The mock robot smoke runs the report workflow on this repository's fixture definitions and uploads `smoke-report-<version>` from the `verification-report` artifact. The real G1 smoke runs the report workflow on the Unitree G1 stock MuJoCo hallway, `Living-Proof-Labs/livingproof-unitree-g1` at `v2.3.34`, with one trial, through capability-verifier. Scenario and Run Integrity come from `evaluators.yml`. It uploads `g1-smoke-report-<version>` from the `g1-verification-report` artifact. The site smoke job builds the static `reports/` section from the mock report in CI. That fixture smoke is not published. Each release publishes the real G1 smoke report from the same Verify run as the public reports index: [Unitree G1 report](https://docs.livingprooflabs.com/verification-reports-action/reports/). The stable hallway page stays at [reports/g1/unitree-g1/stock-mujoco-hallway/latest/](https://docs.livingprooflabs.com/verification-reports-action/reports/g1/unitree-g1/stock-mujoco-hallway/latest/).
 
 After `Verify` succeeds for a push to `main`, `Release` runs. The `release` job tags that commit and publishes the GitHub release. `post-release` runs only when `release` publishes (`published == 'true'`), calls this workflow on the fixture definitions in `tests/fixtures/robot/verifications/` with the published `version`, and `post-release-check` checks out `git-tag`.
 

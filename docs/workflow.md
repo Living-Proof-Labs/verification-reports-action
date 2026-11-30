@@ -81,6 +81,7 @@ A run folder's `SHA256SUMS` can be recomputed by whoever wrote the folder, so th
 
 - **Main deployments (`restore-history: auto`)**: restores `reports/` runs from the calling repository's last successfully deployed GitHub Pages artifact (`github-pages` or `github-pages-*`) without committing run history to Git. Grant `actions: read` to the build job so it can list and download the previous Pages artifact.
 - **Evidence retention**: copied MCAP, video, and media files older than `evidence-retention-days` (default `7`) are pruned on subsequent builds while report pages, `run.json`, and `SHA256SUMS` remain valid.
+- **Runs published with a viewer**: a restored run whose page an earlier release composed with a viewer (a `trusted-viewer/` folder) is kept byte for byte. The Action renders and checks no viewer; the reporter's `site` command checks the rest of the run. When the run's evidence expires, its page is republished like any other run's, without the viewer.
 - **Pull requests**: `restore-history: auto` skips restoring Pages history, `upload-artifact: auto` uploads the generated `reports/` tree as a workflow artifact, `artifact-only` is set to `true`, and nothing is deployed.
 
 ### Example `site` step
@@ -115,7 +116,7 @@ A run folder's `SHA256SUMS` can be recomputed by whoever wrote the folder, so th
 | `upload-artifact` | No | `auto` | Upload the built `reports/` directory as a workflow artifact (`auto` uploads on `pull_request`). |
 | `artifact-name` | No | empty | Workflow artifact name when uploaded (defaults to `verification-reports-site-<run_id>-<attempt>`). |
 | `artifact-retention-days` | No | `14` | Retention days for the uploaded workflow artifact. |
-| `github-token` | No | `github.token` | GitHub token used for read-only Pages artifact lookup and download, and sent to api.github.com only on the viewer release lookups. |
+| `github-token` | No | `github.token` | GitHub token used for read-only Pages artifact lookup and download. |
 
 ### `site` outputs
 

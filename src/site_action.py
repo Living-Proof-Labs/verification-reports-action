@@ -27,6 +27,8 @@ from reports_restore import SiteError  # noqa: E402
 REPORTER = "livingproof-capability-report"
 MARKER = "site.json"
 DEFAULT_RETENTION_DAYS = 7
+# How a published page links a viewer frame that an earlier release composed into it.
+VIEWER_FRAME = "trusted-viewer/viewer.html#"
 # A restored run folder name, as the reporter's site command accepts it.
 RUN_ID = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]*")
 PR_EVENTS = frozenset({"pull_request", "pull_request_target", "merge_group"})
@@ -114,15 +116,6 @@ def run_site_command(command: list[str], env_map: dict[str, str]) -> str:
     return result.stdout
 
 
-def added_run_folders(output: str) -> list[Path]:
-    """The run folders the site command added, from its `Added <folder>` lines."""
-    return [
-        Path(line.removeprefix("Added "))
-        for line in output.splitlines()
-        if line.startswith("Added ")
-    ]
-
-
 def _has_control_character(value: str) -> bool:
     return any(ord(ch) < 32 or ord(ch) == 127 for ch in value)
 
@@ -203,25 +196,15 @@ def run_site_action(
         raise SiteError("artifact-name must not contain control characters.")
 
     runs_dir = Path(runs_dir_raw)
-    # The workflow's read-only token. It authenticates the Pages lookups and the viewer
-    # release lookups (api.github.com only); a missing token leaves both unauthenticated.
+    # The workflow's read-only token. It authenticates the Pages lookups; a missing token
+    # leaves them unauthenticated.
     token = (env_map.get("INPUT_GITHUB_TOKEN") or env_map.get("GITHUB_TOKEN") or "").strip()
 
-    import trusted_viewer
-
-    publication_policy = None
-    publication_file = env_map.get("INPUT_PUBLICATION_APPROVAL", "")
-    if publication_file:
-        publication_policy = json.loads(trusted_viewer.read_file(Path(publication_file)))
-        publication_policy["viewers"] = trusted_viewer.load_viewers(
-            publication_policy["viewer_registry"], publication=True, token=token or None
-        )
     restore_dir = reports_dir
     if env_map.get("INPUT_RESTORE_ROOT"):
         _, restore_dir = _validate_output_dir(env_map["INPUT_RESTORE_ROOT"], workspace)
         if not reports_dir.is_relative_to(restore_dir):
             raise SiteError("restore-root must contain output-dir")
-    restored = None
     repository = (env_map.get("GITHUB_REPOSITORY") or "").strip()
     if not repository:
         raise SiteError("GITHUB_REPOSITORY is required")
@@ -236,10 +219,7 @@ def run_site_action(
         pages_job = (env_map.get("INPUT_PAGES_JOB") or "").strip() or None
         api_url = (env_map.get("GITHUB_API_URL") or "https://api.github.com").strip()
 
-        restore_options = {}
-        if publication_policy is not None:
-            restore_options["publication_policy"] = publication_policy
-        restored = reports_restore.restore(
+        reports_restore.restore(
             restore_dir,
             repository,
             branch=branch,
@@ -250,31 +230,20 @@ def run_site_action(
             reset_history=reset_history,
             pages_artifact=pages_artifact,
             pages_job=pages_job,
-            **restore_options,
         )
 
     allow_replace = (env_map.get("GITHUB_RUN_ID") or "").strip() or None
 
-    import trusted_viewer
-    from evaluators_run import resolve_caller_evaluators
-
-    declarations = resolve_caller_evaluators(
-        env_map.get("INPUT_EVALUATORS", ""), Path(workspace or ".")
+    # A restored run whose page holds a viewer frame keeps it byte for byte: site rechecks
+    # the rest of the run and leaves trusted-viewer/ alone. The Action renders and judges no
+    # viewer.
+    framed = sorted(
+        folder.parent
+        for folder in reports_dir.glob("*/*/runs/*/trusted-viewer")
+        if folder.is_dir()
+        and (folder.parent / "index.html").is_file()
+        and VIEWER_FRAME in (folder.parent / "index.html").read_text(encoding="utf-8")
     )
-    viewers = trusted_viewer.load_viewers(
-        env_map.get("INPUT_TRUSTED_VIEWERS", ""), declarations["lines"], token=token or None
-    )
-    history_viewers = trusted_viewer.load_history_viewers(
-        env_map.get("INPUT_HISTORICAL_VIEWERS", ""), token=token or None
-    )
-    if restored is not None and publication_policy is not None:
-        history_viewers = restored.get("_viewer_approvals", [])
-    trusted_viewer.validate_history(reports_dir, history_viewers)
-
-    pages = {
-        target.parent: (target.parent / "index.html").read_bytes()
-        for target in trusted_viewer.discover_viewers(reports_dir)
-    }
 
     command = [
         reporter_command(env_map, executable_dir),
@@ -291,30 +260,9 @@ def run_site_action(
         command += ["--allow-replace-run-id", allow_replace]
     for entry in exclude_runs:
         command += ["--exclude-run", entry]
-    # Each restored viewer run passed validate_history above; site rechecks everything else.
-    for folder in sorted(pages):
+    for folder in framed:
         command += ["--validated-viewer-run", folder.relative_to(reports_dir).as_posix()]
-    output = run_site_command(command, env_map)
-    added = {(reports_dir / folder).resolve() for folder in added_run_folders(output)}
-    for folder in added_run_folders(output):
-        trusted_viewer.render_fresh(reports_dir / folder, viewers)
-    for folder, page in pages.items():
-        # A same-run replace is a new run (site printed Added ...); compose it above.
-        # A folder that no longer holds trusted-viewer/ is gone as a viewer run.
-        if folder.resolve() in added or not (folder / "trusted-viewer").is_dir():
-            continue
-        if (folder / "index.html").read_bytes() == page:
-            continue
-        # Ordinary evidence expiry republished this run's page as plain; compose its approved
-        # viewer again and check the result as a restored page. Anything else is refused,
-        # so the plain page is never published silently.
-        if not trusted_viewer.render_fresh(folder, history_viewers, existing=True):
-            raise SiteError(
-                f"{folder.relative_to(reports_dir).as_posix()}: evidence expiry rewrote its "
-                "trusted-viewer page and the viewer could not be composed again "
-                "(no historical-viewers approval for it)."
-            )
-        trusted_viewer.validate_restored(folder, history_viewers)
+    run_site_command(command, env_map)
 
     marker = json.loads((reports_dir / MARKER).read_text(encoding="utf-8"))
 
