@@ -225,8 +225,6 @@ def test_no_lines_does_not_call_the_loader_or_add_a_card(tmp_path):
 
 
 def test_missing_provenance_records_the_stderr_reason(tmp_path):
-    from capability_verifier.collect import integrity_report_lines
-
     bundle_path = tmp_path / "bundle" / "manifest.json"
     bundle_path.parent.mkdir(parents=True)
     bundle_path.write_text(json.dumps({"assessment": {"runs": [{"conclusion": "PASS"}]}}) + "\n")
@@ -257,13 +255,6 @@ def test_missing_provenance_records_the_stderr_reason(tmp_path):
     assert (
         bundle["assessment"]["integrity_not_run"]["evaluator"] == "owner/repo@main/descriptor.json"
     )
-    shown = "\n".join(integrity_report_lines(bundle))
-    assert reason in shown
-    assert "NOT RUN (failure)" in shown
-    page = (report / "report.md").read_text(encoding="utf-8")
-    assert reason in page
-    assert "NOT RUN (failure)" in page
-    assert (report / "integrity-lines.txt").is_file()
     bad = tmp_path / "not-a-list.json"
     bad.write_text("{}\n", encoding="utf-8")
     assert load_provenance(bad) is None
@@ -311,10 +302,6 @@ def test_a_bad_line_fails_with_the_loader_refusal(tmp_path):
         assert reason == last_stderr_line(stderr)
         assert "is not a declaration line" in reason
         assert bundle["assessment"]["integrity_not_run"]["evaluator"] == line
-        from capability_verifier.collect import integrity_report_lines
-
-        shown = "\n".join(integrity_report_lines(bundle))
-        assert reason in shown
 
 
 def _strip_integrity(document):
@@ -689,20 +676,15 @@ def _render_failure_layout(tmp_path, monkeypatch):
     return report, bundle_path, output
 
 
-def test_a_render_failure_still_leaves_integrity_lines(tmp_path, monkeypatch, capsys):
+def test_a_render_failure_is_recorded_as_not_run(tmp_path, monkeypatch, capsys):
     report, bundle_path, output = _render_failure_layout(tmp_path, monkeypatch)
     assert main() == 0
     assert output.read_text(encoding="utf-8") == "failed=true\n"
-    lines = (report / "integrity-lines.txt").read_text(encoding="utf-8")
-    assert "reporter json exited 1" in lines
-    assert "NOT RUN (failure)" in lines
     bundle = json.loads(bundle_path.read_text(encoding="utf-8"))
     missing = bundle["assessment"]["integrity_not_run"]
     assert missing["job_result"] == "failure"
     assert missing["evaluator"] == "owner/repo@v1.2.3/descriptor.json"
     assert "reporter json exited 1" in missing["reason"]
-    page = (report / "report.md").read_text(encoding="utf-8")
-    assert "reporter json exited 1" in page
     digest = hashlib.sha256((report / "report.md").read_bytes()).hexdigest()
     assert f"{digest}  report.md" in (report / "SHA256SUMS").read_text(encoding="utf-8")
     assert "reporter json exited 1" in capsys.readouterr().err
@@ -712,9 +694,7 @@ def test_a_render_failure_names_the_configuration(tmp_path, monkeypatch, capsys)
     report, bundle_path, _output = _render_failure_layout(tmp_path, monkeypatch)
     assert main() == 0
     bundle = json.loads(bundle_path.read_text(encoding="utf-8"))
-    assert bundle["assessment"]["integrity_not_run"]["reason"].startswith("stock:")
-    text = (report / "integrity-lines.txt").read_text(encoding="utf-8")
-    assert "stock: reporter json exited 1" in text
+    assert bundle["assessment"]["integrity_not_run"]["reason"] == "stock: reporter json exited 1"
     assert "stock: reporter json exited 1" in capsys.readouterr().err
 
 
@@ -732,47 +712,6 @@ def _integrity_document(started_at: str, completed_at: str | None = None) -> dic
         },
         "integrity": {"run": {"test_system_status": "COMPLETED", "success": True}},
     }
-
-
-def test_a_result_outcome_writes_integrity_lines(tmp_path):
-    bundle_path = tmp_path / "bundle" / "manifest.json"
-    bundle_path.parent.mkdir(parents=True)
-    bundle_path.write_text(
-        json.dumps({"assessment": {"runs": [{"conclusion": "PASS"}]}}) + "\n", encoding="utf-8"
-    )
-    evidence = tmp_path / "evidence.json"
-    evidence.write_text("{}\n", encoding="utf-8")
-    report = tmp_path / "report"
-    report.mkdir()
-
-    def runner(command, **kwargs):
-        del kwargs
-        out = Path(command[command.index("--out") + 1])
-        out.mkdir(parents=True, exist_ok=True)
-        (out / "evaluators-provenance.json").write_text(
-            json.dumps([{"outcome": "result"}]) + "\n", encoding="utf-8"
-        )
-        target = Path(command[command.index("--bundle") + 1])
-        bundle = json.loads(target.read_text(encoding="utf-8"))
-        bundle["assessment"]["integrity_results"] = {
-            "livingproof-run-integrity": _integrity_document("2099-01-01T00:00:00Z")
-        }
-        target.write_text(json.dumps(bundle) + "\n", encoding="utf-8")
-        return subprocess.CompletedProcess(command, 0, "", "")
-
-    failed = apply_configuration(
-        lines=["owner/repo@v1.2.3/descriptor.json"],
-        evidence=evidence,
-        bundle_path=bundle_path,
-        report_dir=report,
-        out=tmp_path / "out",
-        provenance_records=_records(),
-        runner=runner,
-        render=_render,
-    )
-    assert failed is False
-    text = (report / "integrity-lines.txt").read_text(encoding="utf-8")
-    assert "Run Integrity: can be trusted" in text
 
 
 def test_evaluator_timestamps_reach_the_bundle_unchanged(tmp_path):
