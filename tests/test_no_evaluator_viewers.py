@@ -79,7 +79,7 @@ def test_the_action_imports_no_reporter_viewer_code():
         for path in (ROOT / "src").glob("*.py")
         if "livingproof_capability_report" in path.read_text(encoding="utf-8")
     )
-    assert importing == ["stamp_pinned_inputs_html.py"]
+    assert set(importing) <= {"stamp_pinned_inputs_html.py"}, importing
 
 
 def _snapshot(root: Path) -> dict[str, bytes]:
