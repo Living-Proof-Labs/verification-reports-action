@@ -85,11 +85,11 @@ test('the report workflow calls both verifier procedures and passes no secrets',
   assert.match(reportYml, /^on:\n {2}workflow_call:/m);
   assert.match(
     reportYml,
-    /uses: Living-Proof-Labs\/capability-verifier\/\.github\/workflows\/walk-hallway\.yml@68b6c56e96e6c1d6a91b1e3fa06da69e650d482a # v4\.2\.1/
+    /uses: Living-Proof-Labs\/capability-verifier\/\.github\/workflows\/walk-hallway\.yml@a9fcc5f6ad87d6ad24fa6a844be6a0ac9bd540a7 # v4\.2\.13/
   );
   assert.match(
     reportYml,
-    /uses: Living-Proof-Labs\/capability-verifier\/\.github\/workflows\/scenario\.yml@68b6c56e96e6c1d6a91b1e3fa06da69e650d482a # v4\.2\.1/
+    /uses: Living-Proof-Labs\/capability-verifier\/\.github\/workflows\/scenario\.yml@a9fcc5f6ad87d6ad24fa6a844be6a0ac9bd540a7 # v4\.2\.13/
   );
   const walkHallway = reportYml.slice(reportYml.indexOf('\n  walk-hallway:\n'), reportYml.indexOf('\n  scenario:\n'));
   const scenario = reportYml.slice(reportYml.indexOf('\n  scenario:\n'), reportYml.indexOf('\n  collect:\n'));

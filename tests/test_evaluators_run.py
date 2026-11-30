@@ -32,7 +32,7 @@ from evaluators_run import (
     run_downloaded,
 )
 
-PIN = "68b6c56e96e6c1d6a91b1e3fa06da69e650d482a"
+PIN = "a9fcc5f6ad87d6ad24fa6a844be6a0ac9bd540a7"
 
 
 def verifier_src() -> Path:
@@ -759,15 +759,15 @@ def test_evaluator_timestamps_reach_the_bundle_unchanged(tmp_path):
     assert stamps == {"started_at": started_at, "completed_at": completed_at}
 
 
-API_SHA = "68b6c56e96e6c1d6a91b1e3fa06da69e650d482a"
+API_SHA = "a9fcc5f6ad87d6ad24fa6a844be6a0ac9bd540a7"
 
 
-def test_the_loader_checkout_is_capability_verifier_v4_2_1():
+def test_the_loader_checkout_is_capability_verifier_v4_2_13():
     assert PIN == API_SHA
     root = Path(__file__).resolve().parents[1]
     for relative in (".github/workflows/report.yml", ".github/workflows/verify.yml"):
         text = (root / relative).read_text(encoding="utf-8")
-        assert f"ref: {API_SHA} # v4.2.1" in text
+        assert f"ref: {API_SHA} # v4.2.13" in text
     checkout = verifier_src().parent
     head = subprocess.check_output(
         ["git", "-C", str(checkout), "rev-parse", "HEAD"], text=True
