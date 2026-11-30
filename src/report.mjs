@@ -174,42 +174,28 @@ export function withReportInputs(text, inputs) {
 }
 
 
-function pythonHasPinnedReporter(bin) {
-  try {
-    execFileSync(bin, ['-c', 'import livingproof_capability_report.pinned_inputs'], { stdio: 'pipe' });
-    return true;
-  } catch {
-    return false;
-  }
+/** The pinned reporter's command: the repository's dev install when present, else PATH. */
+export function reporterCommand() {
+  const venv = fileURLToPath(new URL('../.venv/bin/livingproof-capability-report', import.meta.url));
+  return existsSync(venv) ? venv : 'livingproof-capability-report';
 }
 
-function pinnedReporterPython() {
-  const candidates = [];
-  if (process.env.LIVINGPROOF_PYTHON) candidates.push(process.env.LIVINGPROOF_PYTHON);
-  const venv = fileURLToPath(new URL('../.venv/bin/python', import.meta.url));
-  if (existsSync(venv)) candidates.push(venv);
-  candidates.push('python3', 'python');
-  const tried = new Set();
-  for (const bin of candidates) {
-    if (tried.has(bin)) continue;
-    tried.add(bin);
-    if (pythonHasPinnedReporter(bin)) return bin;
-  }
-  throw new Error(
-    'pinned reporter is not installed. Install site/requirements.txt or the dev group so Python can import livingproof_capability_report.'
-  );
-}
-
-function stampHtmlWithReporter(htmlFile, inputs) {
-  const script = fileURLToPath(new URL('./stamp_pinned_inputs_html.py', import.meta.url));
+/** Re-render report.html from the stored report.json with the reporter's Pinned inputs. */
+function renderHtmlWithPins(directory, inputs) {
   const work = mkdtempSync(path.join(tmpdir(), 'vra-pins-'));
   const pinsFile = path.join(work, 'pins.json');
+  const output = path.join(work, 'report.html');
   writeFileSync(pinsFile, JSON.stringify(inputs));
   try {
-    execFileSync(pinnedReporterPython(), [script, htmlFile, pinsFile], { stdio: 'pipe', encoding: 'utf8' });
+    execFileSync(
+      reporterCommand(),
+      ['render', path.join(directory, 'report.json'), '--format', 'html', '--pinned-inputs', pinsFile, '-o', output],
+      { stdio: 'pipe', encoding: 'utf8' }
+    );
+    writeFileSync(path.join(directory, 'report.html'), readFileSync(output));
   } catch (error) {
     const detail = `${error.stderr || error.stdout || error.message}`.trim();
-    throw new Error(`pinned reporter failed to stamp report.html. ${detail}`);
+    throw new Error(`the pinned reporter could not render report.html with Pinned inputs. ${detail}`);
   } finally {
     rmSync(work, { recursive: true, force: true });
   }
@@ -224,7 +210,7 @@ export function stampReportInputs(directory, inputs) {
   writeFileSync(markdownFile, spliceMarked(readFileSync(markdownFile, 'utf8'), markdown), 'utf8');
   const textFile = path.join(directory, 'report.txt');
   writeFileSync(textFile, splicePlain(readFileSync(textFile, 'utf8'), markdown), 'utf8');
-  stampHtmlWithReporter(path.join(directory, 'report.html'), inputs);
+  if (inputs.length > 0) renderHtmlWithPins(directory, inputs);
 }
 
 export function listFiles(directory) {
