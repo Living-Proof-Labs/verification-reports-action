@@ -1,1 +1,0 @@
-walk-corner-left: overall FAIL.

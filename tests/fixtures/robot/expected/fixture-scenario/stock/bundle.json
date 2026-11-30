@@ -1,0 +1,109 @@
+{
+  "schema_version": "1.1.0",
+  "producer": {
+    "id": "hand-written-fixture",
+    "version": "0.0.0",
+    "commit": "0000000000000000000000000000000000000000"
+  },
+  "results": [
+    {
+      "id": "stock-trial-0",
+      "spec": {
+        "repository": "fixture",
+        "tag": "v0.0.0",
+        "commit": "0000000000000000000000000000000000000000",
+        "capability": "walk-corner-left",
+        "revision": "0.1.0"
+      },
+      "system": {
+        "id": "fixture-robot/stock",
+        "version": "0.0.0"
+      },
+      "environment": {
+        "id": "fixture",
+        "version": "0.0.0"
+      },
+      "evidence": [],
+      "assessments": [],
+      "provenance": {},
+      "original_result": {},
+      "decision": {
+        "status": "FAIL",
+        "reason": "Hand-written fixture trial",
+        "failures": [],
+        "assessor_types": [],
+        "policy": {
+          "id": "all-required-v1",
+          "version": "1.0.0"
+        }
+      },
+      "evaluator_results": [
+        {
+          "evaluator": {
+            "id": "fixture"
+          },
+          "descriptor": {
+            "title": "Fixture",
+            "purpose": "Hand-written fixture result; nothing was evaluated."
+          }
+        }
+      ]
+    }
+  ],
+  "assessment": {
+    "format": "livingproof-run-assessment/0.1",
+    "policy": {
+      "id": "all-required-v1",
+      "version": "1.0.0"
+    },
+    "aggregation": {
+      "id": "k-of-n-wilson95",
+      "version": "1.0.0"
+    },
+    "decisions": [
+      {
+        "result_id": "stock-trial-0",
+        "status": "FAIL",
+        "reason": "Hand-written fixture trial",
+        "failures": [],
+        "assessor_types": []
+      }
+    ],
+    "runs": [
+      {
+        "capability": "walk-corner-left",
+        "spec": {
+          "repository": "fixture",
+          "tag": "v0.0.0",
+          "commit": "0000000000000000000000000000000000000000",
+          "capability": "walk-corner-left",
+          "revision": "0.1.0"
+        },
+        "system": {
+          "id": "fixture-robot/stock",
+          "version": "0.0.0"
+        },
+        "environment": {
+          "id": "fixture",
+          "version": "0.0.0"
+        },
+        "run_id": "fixture",
+        "k": 0,
+        "n": 1,
+        "required_passes": 1,
+        "grade": "FAIL",
+        "result_ids": [
+          "stock-trial-0"
+        ],
+        "failures": [],
+        "prototype": null,
+        "interval": {
+          "method": "wilson",
+          "level": 0.95,
+          "lower": 0.0,
+          "upper": 0.7935
+        }
+      }
+    ]
+  }
+}

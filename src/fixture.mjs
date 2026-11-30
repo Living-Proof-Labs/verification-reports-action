@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
-import { existsSync, readFileSync, renameSync, rmSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { existsSync, mkdtempSync, readFileSync, renameSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { ReportError, assertConfigurationSlug } from './definitions.mjs';
 import { REPORT_FILES, buildRunRecord, readSummaries, writeConfiguration } from './report.mjs';
 
@@ -8,24 +11,50 @@ export function expectedConfigurationDir(root, id, configuration) {
   return path.join(root, 'tests/fixtures/robot/expected', id, configuration);
 }
 
+function reporterCommand() {
+  const venv = fileURLToPath(new URL('../.venv/bin/livingproof-capability-report', import.meta.url));
+  return existsSync(venv) ? venv : 'livingproof-capability-report';
+}
+
+function render(args, where) {
+  try {
+    return execFileSync(reporterCommand(), ['render', ...args], { stdio: 'pipe', encoding: 'utf8' });
+  } catch (error) {
+    const detail = `${error.stderr || error.stdout || error.message}`.trim();
+    throw new ReportError(`${where}: the pinned reporter could not render the fixture bundle. ${detail}`);
+  }
+}
+
 /**
- * A fixture's report files are committed beside its expected.json. The action renders no
- * report: capability-report draws every page (#75).
+ * A fixture commits a hand-written bundle beside its expected.json (#131). The pinned
+ * reporter renders every report file from it at run time; the action renders no report (#75).
  */
 export function fixtureReportFiles(expected, summary, where) {
-  const files = {};
-  for (const name of REPORT_FILES) {
-    const file = path.join(expected, name);
-    if (!existsSync(file)) {
-      throw new ReportError(`${where}: fixture has no ${name}, so no report can be written`);
+  const bundle = path.join(expected, 'bundle.json');
+  if (!existsSync(bundle)) {
+    throw new ReportError(`${where}: fixture has no bundle.json, so no report can be written`);
+  }
+  const work = mkdtempSync(path.join(tmpdir(), 'vra-fixture-report-'));
+  try {
+    for (const [format, name] of [
+      ['json', 'report.json'],
+      ['markdown', 'report.md'],
+      ['html', 'report.html'],
+    ]) {
+      render([bundle, '--format', format, '-o', path.join(work, name)], where);
     }
-    files[name] = readFileSync(file, 'utf8');
+    const files = { 'report.txt': render([path.join(work, 'report.json')], where) };
+    for (const name of REPORT_FILES) {
+      if (name !== 'report.txt') files[name] = readFileSync(path.join(work, name), 'utf8');
+    }
+    const [reported] = readSummaries(JSON.parse(files['report.json']), `${where} report.json`);
+    if (reported.grade !== summary.grade || reported.capability !== summary.capability) {
+      throw new ReportError(`${where}: report.json does not match expected.json`);
+    }
+    return files;
+  } finally {
+    rmSync(work, { recursive: true, force: true });
   }
-  const [reported] = readSummaries(JSON.parse(files['report.json']), `${where} report.json`);
-  if (reported.grade !== summary.grade || reported.capability !== summary.capability) {
-    throw new ReportError(`${where}: report.json does not match expected.json`);
-  }
-  return files;
 }
 
 export function runFixtureDefinition(item, { root, outputDir, env, version }) {
