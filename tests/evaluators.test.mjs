@@ -152,7 +152,7 @@ test('a caller path or an inline list is the declaration', () => {
   assert.deepEqual(yaml.lines, [LINE]);
   const verify = readFileSync(new URL('../.github/workflows/verify.yml', import.meta.url), 'utf8');
   const release = readFileSync(new URL('../.github/workflows/release.yml', import.meta.url), 'utf8');
-  assert.match(verify, /g1-smoke:[\s\S]*?evaluators: evaluators\.yml/);
+  assert.match(verify, /g1-smoke:\n[\s\S]*?evaluators: \$\{\{ needs\.smoke-evaluators\.outputs\.lines \}\}/);
   assert.match(verify, /action-smoke:[\s\S]*?evaluators: evaluators\.yml/);
   assert.match(release, /evaluators: evaluators\.yml/);
 });
@@ -163,9 +163,9 @@ test('advisory off re-runs collect on the same artifacts with non-advisory lines
   const smoke = verify.slice(verify.indexOf('\n  g1-smoke:\n'), verify.indexOf('\n  g1-smoke-check:\n'));
   const check = verify.slice(verify.indexOf('\n  g1-smoke-check:\n'));
   const collect = report.slice(report.indexOf('\n  collect:\n'));
-  assert.match(smoke, /evaluators: evaluators\.yml/);
+  assert.match(smoke, /evaluators: \$\{\{ needs\.smoke-evaluators\.outputs\.lines \}\}/);
   assert.match(collect, /name: \$\{\{ inputs\.artifact-name \}\}-evaluated-reports/);
-  assert.match(check, /python tools\/drop_advisory_lines\.py evaluators\.yml/);
+  assert.match(check, /python tools\/drop_advisory_lines\.py artifacts\/smoke-evaluators\.yml/);
   const drop = check.slice(
     check.indexOf('Keep the non-advisory declaration lines'),
     check.indexOf('- id: evaluators'),
