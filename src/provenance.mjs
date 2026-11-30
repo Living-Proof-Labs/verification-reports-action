@@ -413,6 +413,19 @@ function imageInput(name, tag, digest, label, pattern) {
 }
 
 /**
+ * The reporter image the lock resolved: the trial workflow's reporter-image, which
+ * draws report.json, report.md, report.txt and report.html. The collect job re-renders
+ * report.html with this same image, never with the reporter this Action installs.
+ */
+export function lockReporterImage(records) {
+  const reporter = (records ?? []).find((record) => record?.name === 'livingproof-capability-report');
+  if (!reporter) {
+    throw new ReportError('resolved pins are missing livingproof-capability-report, so no trial can start.');
+  }
+  return imageInput(REPORTER_IMAGE, reporter.tag, reporter.digest, 'reporter-image', REPORTER_IMAGE_INPUT);
+}
+
+/**
  * The three inputs the capability-verifier trial workflows take from the plan.
  * Built from the commits and image digests the action already resolved from the
  * tags. No evaluator is among them: those arrive as declaration lines.
@@ -435,7 +448,7 @@ export function resolvedTrialInputs(records) {
   return {
     verifier_commit: verifier.commit,
     verifier_image: imageInput(VERIFIER_IMAGE, verifier.tag, verifier.digest, 'verifier-image', VERIFIER_IMAGE_INPUT),
-    reporter_image: imageInput(REPORTER_IMAGE, reporter.tag, reporter.digest, 'reporter-image', REPORTER_IMAGE_INPUT),
+    reporter_image: lockReporterImage(records),
   };
 }
 

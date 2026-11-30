@@ -11,6 +11,7 @@ import { writePlan } from '../src/plan.mjs';
 import { runFixtureCli } from '../src/fixture-run.mjs';
 import { REQUIRED_INPUTS } from '../src/provenance.mjs';
 import { writeChecksums } from '../src/report.mjs';
+import { withFakeDocker } from './fake-docker.mjs';
 import { reportFiles } from './report-files.mjs';
 
 const CALLER = 'Living-Proof-Labs/verification-reports-action';
@@ -194,7 +195,8 @@ test('a verifier plan does not merge another job\'s fixture reports', async () =
     const g1Plan = path.join(tempRoot, 'g1-plan.json');
     writeFileSync(g1Plan, `${JSON.stringify({ definitions: [verifier] })}\n`);
     const outputDir = path.join(tempRoot, 'final');
-    const collected = collectReports(
+    // The re-render runs in the lock's reporter image (#129).
+    const collected = withFakeDocker(() => collectReports(
       env({
         INPUT_PLAN_PATH: g1Plan,
         INPUT_OUTPUT_DIR: outputDir,
@@ -203,7 +205,7 @@ test('a verifier plan does not merge another job\'s fixture reports', async () =
         GITHUB_OUTPUT: path.join(tempRoot, 'collect-out.txt'),
       }),
       tempRoot
-    );
+    ));
     assert.equal(collected.grades['unitree-g1-stock-mujoco-hallway/stock'], 'PASS');
     assert.equal(existsSync(path.join(outputDir, 'fixture-hallway')), false);
     assert.equal(existsSync(path.join(outputDir, 'fixture-scenario')), false);
@@ -278,7 +280,8 @@ test('verifier artifacts are assembled and a missing report fails', () => {
     const planPath = path.join(tempRoot, 'plan.json');
     writeFileSync(planPath, `${JSON.stringify(plan)}\n`);
     const outputDir = path.join(tempRoot, 'out');
-    const collected = collectReports(
+    // The re-render runs in the lock's reporter image (#129).
+    const collected = withFakeDocker(() => collectReports(
       env({
         INPUT_PLAN_PATH: planPath,
         INPUT_OUTPUT_DIR: outputDir,
@@ -287,7 +290,7 @@ test('verifier artifacts are assembled and a missing report fails', () => {
         INPUT_VERSION: '4.5.6',
       }),
       tempRoot
-    );
+    ));
     assert.equal(collected.outputs.status, 'ok');
     assert.equal(collected.outputs.grade, 'INSUFFICIENT_EVIDENCE');
     const directory = path.join(outputDir, 'corner', 'stock');

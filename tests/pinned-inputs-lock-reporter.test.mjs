@@ -13,10 +13,10 @@ import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { resolvedTrialInputs } from '../src/provenance.mjs';
+import { installFakeDocker } from './fake-docker.mjs';
 import { reportFiles } from './report-files.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
-const REPORTER = path.join(ROOT, '.venv/bin/livingproof-capability-report');
 const SHA = '0123456789abcdef0123456789abcdef01234567';
 const RECORDS = [
   {
@@ -37,31 +37,6 @@ const RECORDS = [
   },
 ];
 
-// A docker stand-in: logs its arguments, maps the -v mounts, and runs the reporter
-// inside "the image" (here the repository's reporter) on the mapped paths.
-function fakeDocker(bin, log) {
-  const script = `#!${process.execPath}
-const { appendFileSync } = require('node:fs');
-const { execFileSync } = require('node:child_process');
-const args = process.argv.slice(2);
-appendFileSync(${JSON.stringify(log)}, JSON.stringify(args) + '\\n');
-const mounts = [];
-for (let i = 0; i < args.length; i++) {
-  if (args[i] === '-v') mounts.push(args[i + 1].split(':'));
-}
-const image = args.findIndex((arg) => arg.startsWith('ghcr.io/'));
-const mapped = args.slice(image + 1).map((arg) => {
-  for (const [host, inside] of mounts) {
-    if (arg === inside || arg.startsWith(inside + '/')) return host + arg.slice(inside.length);
-  }
-  return arg;
-});
-execFileSync(${JSON.stringify(REPORTER)}, mapped, { stdio: 'inherit' });
-`;
-  writeFileSync(path.join(bin, 'docker'), script);
-  chmodSync(path.join(bin, 'docker'), 0o755);
-}
-
 // The Action's own reporter must not draw the page.
 function refusingActionReporter(bin) {
   const script = `#!/bin/sh\necho "the Action's own reporter ran: $*" >&2\nexit 3\n`;
@@ -80,7 +55,7 @@ function assembleWithLockImage(work) {
   const bin = path.join(work, 'bin');
   mkdirSync(bin);
   const log = path.join(work, 'docker.log');
-  fakeDocker(bin, log);
+  installFakeDocker(bin, log);
   refusingActionReporter(bin);
 
   const files = reportFiles({
