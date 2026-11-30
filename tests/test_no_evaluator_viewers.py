@@ -32,7 +32,7 @@ CALLER = "Living-Proof-Labs/verification-reports-action"
 PUBLISHED = ROOT / "tests/fixtures/old-runs/viewer/published"
 OLD_RUN = "unitree-g1/stock-mujoco-hallway/runs/1001"
 FRAME = "trusted-viewer/viewer.html#"
-SCANNED = ("src", "config", "docs", ".github", "site", "action.yml")
+SCANNED = ("src", "config", "docs", ".github", "site", "action.yml", "README.md")
 # The keys the removed evaluator-keyed viewer list used, and the names of an evaluator.
 VIEWER_LIST_KEYS = re.compile(
     r"evaluator_repository|evaluator_descriptor|recording_format|viewer_registry"
@@ -64,6 +64,18 @@ def test_no_action_file_names_an_evaluator_for_a_viewer():
                 offenders.append(f"{path.relative_to(ROOT)}:{number}: {line.strip()}")
     assert not (ROOT / "config/viewers").exists(), "config/viewers/ keys viewers on evaluators"
     assert not offenders, "\n".join(offenders)
+
+
+# An evaluator's repository, or Health by name. The README's evaluators.yml excerpt is the
+# Action's own smoke list, pinned to that file by tests/readme-excerpts.test.mjs.
+README_EVALUATOR = re.compile(r"Living-Proof-Labs/livingproof-evaluator-[a-z]|\bHealth\b")
+SMOKE_EXCERPT = re.compile(r"Excerpt from `evaluators\.yml`:\n\n```yaml\n.*?```\n", re.S)
+
+
+def test_the_readme_names_no_evaluator_outside_the_smoke_list_excerpt():
+    text = SMOKE_EXCERPT.sub("", (ROOT / "README.md").read_text(encoding="utf-8"), count=1)
+    named = [line.strip() for line in text.splitlines() if README_EVALUATOR.search(line)]
+    assert not named, "\n".join(named)
 
 
 def test_the_site_action_takes_no_viewer_inputs():
