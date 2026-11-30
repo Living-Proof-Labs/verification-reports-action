@@ -191,12 +191,42 @@ jobs:
           path: artifacts/smoke-report
           retention-days: 30
           if-no-files-found: error
+  smoke-evaluators:
+    name: G1 smoke declaration lines
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      lines: ${{ steps.lines.outputs.lines }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: '3.12'
+      # evaluators.yml, then this repository's own descriptors at the commit under test (#147).
+      - id: lines
+        env:
+          COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          python tools/declare_own_evaluators.py evaluators.yml tests/smoke/own-evaluators.txt \
+            "$GITHUB_REPOSITORY" "$COMMIT" artifacts/smoke-evaluators.yml
+          cat artifacts/smoke-evaluators.yml
+          {
+            echo 'lines<<LINES_EOF'
+            cat artifacts/smoke-evaluators.yml
+            echo 'LINES_EOF'
+          } >> "$GITHUB_OUTPUT"
   g1-smoke:
     name: Real G1 smoke
-    needs: version
+    needs: [version, smoke-evaluators]
     if: >-
       !cancelled() &&
-      (needs.version.result == 'success' || needs.version.result == 'skipped')
+      (needs.version.result == 'success' || needs.version.result == 'skipped') &&
+      needs.smoke-evaluators.result == 'success'
     # capability-verifier's comment job declares pull-requests: write.
     # With comment: false it never writes.
     # ref is the peeled commit of livingproof-unitree-g1 v2.3.34.
@@ -212,10 +242,10 @@ jobs:
       repository: Living-Proof-Labs/livingproof-unitree-g1
       ref: d554c8243a12849dc7fe8acc1921bb3d4e5239a7
       artifact-name: g1-verification-report
-      evaluators: evaluators.yml
+      evaluators: ${{ needs.smoke-evaluators.outputs.lines }}
   g1-smoke-check:
     name: Real G1 smoke report
-    needs: [version, g1-smoke]
+    needs: [version, smoke-evaluators, g1-smoke]
     if: >-
       !cancelled() &&
       needs.g1-smoke.result == 'success'
@@ -363,11 +393,18 @@ jobs:
       - name: Install capability-verifier
         working-directory: capability-verifier
         run: uv sync --locked
+      - name: Write the G1 smoke's declaration lines
+        env:
+          LINES: ${{ needs.smoke-evaluators.outputs.lines }}
+        run: |
+          set -euo pipefail
+          mkdir -p artifacts
+          printf '%s\n' "$LINES" > artifacts/smoke-evaluators.yml
       - name: Keep the non-advisory declaration lines
         id: advisory-off
         env:
           GITHUB_TOKEN: ${{ github.token }}
-        run: python tools/drop_advisory_lines.py evaluators.yml artifacts/advisory-off-lines.txt
+        run: python tools/drop_advisory_lines.py artifacts/smoke-evaluators.yml artifacts/advisory-off-lines.txt
       - id: evaluators
         name: Re-run collect without advisory lines
         working-directory: capability-verifier
@@ -475,7 +512,7 @@ jobs:
     # version is skipped unless this is a pull request into main;
     # that skip is expected. Any other skip, failure, or cancellation fails.
     if: always()
-    needs: [verify, site-policy, version, action-smoke, action-smoke-check, g1-smoke, g1-smoke-check, site-smoke]
+    needs: [verify, site-policy, version, action-smoke, action-smoke-check, smoke-evaluators, g1-smoke, g1-smoke-check, site-smoke]
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
