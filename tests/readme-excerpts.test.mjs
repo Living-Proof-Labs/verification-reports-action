@@ -21,12 +21,41 @@ function fencedExcerpt(readme, label) {
   return readme.slice(bodyStart, bodyEnd + 1);
 }
 
-test('README excerpts match verify.yml, evaluators.yml, and the G1 definition', () => {
+function fencedAfter(readme, marker) {
+  const at = readme.indexOf(marker);
+  assert.notEqual(at, -1, `README is missing ${marker}`);
+  const fence = readme.indexOf('\n```', at);
+  const bodyStart = readme.indexOf('\n', fence + 1) + 1;
+  const bodyEnd = readme.indexOf('\n```', bodyStart);
+  assert.notEqual(bodyEnd, -1, `README fence after ${marker} is unclosed`);
+  return readme.slice(bodyStart, bodyEnd + 1);
+}
+
+function items(text) {
+  return text.split('\n').map((line) => line.trim()).filter((line) => line && !line.startsWith('#'));
+}
+
+test('the README caller example declares the mocks at a release tag (#147)', () => {
   const readme = read('README.md');
-  const verifyName = '.github/workflows/verify.yml';
-  const verifyExcerpt = fencedExcerpt(readme, verifyName);
-  const verifyLines = read(verifyName).split('\n').slice(193, 215).join('\n') + '\n';
-  assert.equal(verifyExcerpt, verifyLines);
+  assert.equal(readme.includes('Excerpt from `.github/workflows/verify.yml`'), false);
+  const example = fencedAfter(readme, 'Example caller for the hallway:');
+  assert.match(example, /uses: Living-Proof-Labs\/verification-reports-action\/\.github\/workflows\/report\.yml@vX\.Y\.Z\n/);
+  assert.doesNotMatch(example, /uses: \.\/\.github\/workflows\/report\.yml/);
+  assert.doesNotMatch(example, /needs\.smoke-evaluators/);
+  const declared = example
+    .split('\n')
+    .filter((line) => /^ {8}- /.test(line))
+    .map((line) => line.trim());
+  const own = items(read('tests/smoke/own-evaluators.txt')).map(
+    (path) => `- Living-Proof-Labs/verification-reports-action@vX.Y.Z/${path}`,
+  );
+  // Other evaluators appear only in the evaluators.yml excerpt (test_no_evaluator_viewers.py).
+  assert.deepEqual(declared, own);
+  assert.ok(own.length > 0);
+});
+
+test('README excerpts match evaluators.yml and the G1 definition', () => {
+  const readme = read('README.md');
 
   const evaluatorsName = 'evaluators.yml';
   const evaluatorsExcerpt = fencedExcerpt(readme, evaluatorsName);

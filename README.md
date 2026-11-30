@@ -45,36 +45,27 @@ Replace `vX.Y.Z` with the release you want. Put your definition files in the rob
 
 ## The real G1 example
 
-To see the whole thing working end to end, look at how this repository verifies a real robot. This repository runs that hallway itself. The `g1-smoke` job in [`.github/workflows/verify.yml`](https://github.com/Living-Proof-Labs/verification-reports-action/blob/main/.github/workflows/verify.yml#L194-L215) calls the workflow on `Living-Proof-Labs/livingproof-unitree-g1`. A robot repository writes `uses: Living-Proof-Labs/verification-reports-action/.github/workflows/report.yml@<release>` instead of `uses: ./.github/workflows/report.yml`.
+To see the whole thing working end to end, look at how this repository verifies a real robot. The `g1-smoke` job in [`.github/workflows/verify.yml`](https://github.com/Living-Proof-Labs/verification-reports-action/blob/main/.github/workflows/verify.yml) runs one hallway trial on `Living-Proof-Labs/livingproof-unitree-g1`. It declares the lines in `evaluators.yml`, plus this repository's two [mock evaluators](docs/mock-evaluators.md) at the commit under test.
 
-Excerpt from `.github/workflows/verify.yml`:
+A robot repository declares the mocks at a release tag of this repository, next to its own lines. Example caller for the hallway:
 
 ```yaml
-  g1-smoke:
-    name: Real G1 smoke
-    needs: version
-    if: >-
-      !cancelled() &&
-      (needs.version.result == 'success' || needs.version.result == 'skipped')
-    # capability-verifier's comment job declares pull-requests: write.
-    # With comment: false it never writes.
-    # ref is the peeled commit of livingproof-unitree-g1 v2.3.34.
-    # The definition under tests/smoke/g1 asks for one hallway trial.
+jobs:
+  report:
     permissions:
       contents: read
       pull-requests: write
-    uses: ./.github/workflows/report.yml
+    uses: Living-Proof-Labs/verification-reports-action/.github/workflows/report.yml@vX.Y.Z
     with:
-      definitions: tests/smoke/g1/*.toml
-      output-dir: artifacts/verification-report
-      version: ${{ needs.version.outputs.semver-version }}
-      repository: Living-Proof-Labs/livingproof-unitree-g1
-      ref: d554c8243a12849dc7fe8acc1921bb3d4e5239a7
-      artifact-name: g1-verification-report
-      evaluators: evaluators.yml
+      definitions: verifications/*.toml
+      evaluators: |
+        - Living-Proof-Labs/verification-reports-action@vX.Y.Z/mock/mock-evaluator-a.json
+        - Living-Proof-Labs/verification-reports-action@vX.Y.Z/mock/mock-evaluator-b.json
 ```
 
-The job reads [`evaluators.yml`](https://github.com/Living-Proof-Labs/verification-reports-action/blob/main/evaluators.yml).
+Add the lines your report needs, such as those in `evaluators.yml` below, to the same list. The mocks are plainly fake and check nothing; leave them out of a real report.
+
+The smoke reads [`evaluators.yml`](https://github.com/Living-Proof-Labs/verification-reports-action/blob/main/evaluators.yml).
 
 Excerpt from `evaluators.yml`:
 
@@ -175,7 +166,7 @@ Before any trial, the plan resolves each pinned release and refuses the run when
 
 ### Release
 
-`Verify` runs on pull requests, merge groups, and pushes to `main`. Pull requests into `main` get a unique candidate version from `semantic-release-candidate.yml`. A push to `main` runs no version forecast, so its smoke reports carry no version. The mock robot smoke runs the report workflow on this repository's fixture definitions and uploads `smoke-report-<version>` from the `verification-report` artifact. The real G1 smoke runs the report workflow on the Unitree G1 stock MuJoCo hallway, `Living-Proof-Labs/livingproof-unitree-g1` at `v2.3.34`, with one trial, through capability-verifier. Scenario and Run Integrity come from `evaluators.yml`. It uploads `g1-smoke-report-<version>` from the `g1-verification-report` artifact. The site smoke job builds the static `reports/` section from the mock report in CI. That fixture smoke is not published. After each release, the docs deploy runs the real G1 smoke again with the released version and publishes that report as the public reports index: [Unitree G1 report](https://docs.livingprooflabs.com/verification-reports-action/reports/). The stable hallway page stays at [reports/g1/unitree-g1/stock-mujoco-hallway/latest/](https://docs.livingprooflabs.com/verification-reports-action/reports/g1/unitree-g1/stock-mujoco-hallway/latest/).
+`Verify` runs on pull requests, merge groups, and pushes to `main`. Pull requests into `main` get a unique candidate version from `semantic-release-candidate.yml`. A push to `main` runs no version forecast, so its smoke reports carry no version. The mock robot smoke runs the report workflow on this repository's fixture definitions and uploads `smoke-report-<version>` from the `verification-report` artifact. The real G1 smoke runs the report workflow on the Unitree G1 stock MuJoCo hallway, `Living-Proof-Labs/livingproof-unitree-g1` at `v2.3.34`, with one trial, through capability-verifier. Scenario and Run Integrity come from `evaluators.yml`, and the mock evaluators listed in `tests/smoke/own-evaluators.txt` run at the commit under test. It uploads `g1-smoke-report-<version>` from the `g1-verification-report` artifact. The site smoke job builds the static `reports/` section from the mock report in CI. That fixture smoke is not published. After each release, the docs deploy runs the real G1 smoke again with the released version and publishes that report as the public reports index: [Unitree G1 report](https://docs.livingprooflabs.com/verification-reports-action/reports/). The stable hallway page stays at [reports/g1/unitree-g1/stock-mujoco-hallway/latest/](https://docs.livingprooflabs.com/verification-reports-action/reports/g1/unitree-g1/stock-mujoco-hallway/latest/).
 
 After `Verify` succeeds for a push to `main`, `Release` runs. The `release` job tags that commit and publishes the GitHub release. `post-release` runs only when `release` publishes (`published == 'true'`), calls this workflow on the fixture definitions in `tests/fixtures/robot/verifications/` with the published `version`, and `post-release-check` checks out `git-tag`.
 

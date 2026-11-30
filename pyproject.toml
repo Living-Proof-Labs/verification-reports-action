@@ -14,10 +14,21 @@ dev = [
   "ruff>=0.8.4",
   "livingproof-capability-report==4.0.11",
   "livingproof-common==1.0.0",
+  # The evaluator contract schemas the mock tests validate against (#147).
+  "livingproof-evaluator",
 ]
 docs = [
   "zensical==0.0.73",
 ]
+
+[build-system]
+requires = ["hatchling==1.33.0"]
+build-backend = "hatchling.build"
+
+# A declaration line for one of this repository's mock evaluators makes the verifier
+# install this repository's root at that commit (#147). The wheel holds only the mocks.
+[tool.hatch.build.targets.wheel]
+packages = ["mock/livingproof_evaluator_mock"]
 
 [tool.uv]
 package = false
@@ -38,4 +49,5 @@ select = ["E", "F", "I", "W"]
 
 [tool.uv.sources]
 livingproof-capability-report = { url = "https://github.com/Living-Proof-Labs/livingproof-capability-report/releases/download/v4.0.11/livingproof_capability_report-4.0.11-py3-none-any.whl" }
+livingproof-evaluator = { git = "https://github.com/Living-Proof-Labs/livingproof-evaluator", tag = "v1.16.0" }
 livingproof-common = { url = "https://github.com/Living-Proof-Labs/livingproof-common/releases/download/v1.0.0/livingproof_common-1.0.0-py3-none-any.whl" }

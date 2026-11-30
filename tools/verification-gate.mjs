@@ -12,6 +12,7 @@ export const verificationJobs = [
   'version',
   'action-smoke',
   'action-smoke-check',
+  'smoke-evaluators',
   'g1-smoke',
   'g1-smoke-check',
   'site-smoke',

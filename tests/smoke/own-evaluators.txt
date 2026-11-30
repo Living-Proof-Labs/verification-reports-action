@@ -1,0 +1,4 @@
+# This repository's own evaluator descriptors. The real G1 smoke declares each one at the
+# commit under test (tools/declare_own_evaluators.py, #147).
+mock/mock-evaluator-a.json
+mock/mock-evaluator-b.json

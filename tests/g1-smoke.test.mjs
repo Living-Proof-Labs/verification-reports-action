@@ -289,6 +289,7 @@ const gateNeeds = [
   'version',
   'action-smoke',
   'action-smoke-check',
+  'smoke-evaluators',
   'g1-smoke',
   'g1-smoke-check',
   'site-smoke',
@@ -313,7 +314,10 @@ test('the mock smoke and the real G1 smoke are both required, and their artifact
 
   const smoke = verifyWorkflow.jobs['g1-smoke'];
   assert.equal(smoke.name, 'Real G1 smoke');
-  assert.equal(smoke.needs, 'version');
+  assert.deepEqual(smoke.needs, ['version', 'smoke-evaluators']);
+  // evaluators.yml plus this repository's mock evaluators at the commit under test (#147).
+  assert.equal(smoke.with.evaluators, '${{ needs.smoke-evaluators.outputs.lines }}');
+  assert.match(String(smoke.if), /needs\.smoke-evaluators\.result == 'success'/);
   assert.equal(smoke.uses, './.github/workflows/report.yml');
   assert.equal(smoke.with.definitions, 'tests/smoke/g1/*.toml');
   assert.equal(smoke.with.repository, 'Living-Proof-Labs/livingproof-unitree-g1');
@@ -323,7 +327,7 @@ test('the mock smoke and the real G1 smoke are both required, and their artifact
   assert.match(String(smoke.if), /needs\.version\.result == 'skipped'/);
 
   const check = verifyWorkflow.jobs['g1-smoke-check'];
-  assert.deepEqual(check.needs, ['version', 'g1-smoke']);
+  assert.deepEqual(check.needs, ['version', 'smoke-evaluators', 'g1-smoke']);
   assert.equal(check.env.G1_REF, 'v2.3.34');
   assert.equal(check.env.G1_COMMIT, G1_COMMIT);
   const g1Download = check.steps.find((step) => step.uses && step.uses.startsWith('actions/download-artifact@'));

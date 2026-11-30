@@ -52,7 +52,7 @@ test('verify forecasts a candidate version and smokes it without sealing a relea
     /uses: Living-Proof-Labs\/collaboration-guidelines\/\.github\/workflows\/semantic-release-candidate\.yml@[0-9a-f]{40} # v[0-9]+\.[0-9]+\.[0-9]+/
   );
   assert.match(verifyYml, /action-smoke:[\s\S]*?needs: version/);
-  assert.match(verifyYml, /g1-smoke:[\s\S]*?needs: version/);
+  assert.match(verifyYml, /g1-smoke:[\s\S]*?needs: \[version, smoke-evaluators\]/);
   assert.match(verifyYml, /version: \$\{\{ needs\.version\.outputs\.semver-version \}\}/);
   assert.match(verifyYml, /name: smoke-report-\$\{\{ needs\.version\.outputs\.semver-version \}\}/);
   assert.match(verifyYml, /name: g1-smoke-report-\$\{\{ needs\.version\.outputs\.semver-version \}\}/);
