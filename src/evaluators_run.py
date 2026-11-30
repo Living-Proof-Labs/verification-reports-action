@@ -648,18 +648,24 @@ def main(argv: list[str] | None = None) -> int:
     if not plan_path.is_file():
         print("evaluators: INPUT_PLAN_PATH is missing", file=sys.stderr)
         _write_output("failed", "true")
-        return 0
+        return 2 if os.environ.get("INPUT_DECLARED_OUTPUT") == "true" else 0
     plan = json.loads(plan_path.read_text(encoding="utf-8"))
     try:
         if "INPUT_EVALUATORS" in os.environ:
             caller = Path(os.environ.get("INPUT_CALLER_ROOT") or ".")
             declared = resolve_caller_evaluators(os.environ.get("INPUT_EVALUATORS") or "", caller)
             plan["evaluators"] = {"lines": declared["lines"], "input": declared["input"]}
+        if os.environ.get("INPUT_DECLARED_OUTPUT") == "true":
+            from declared_output import consume_downloaded
+
+            consume_downloaded(plan, download)
+            _write_output("failed", "false")
+            return 0
         failed = run_downloaded(plan, download, download / "evaluator-out", select=executable_lines)
     except Exception as exc:
         print(f"evaluators: {exc}", file=sys.stderr)
         _write_output("failed", "true")
-        return 0
+        return 2 if os.environ.get("INPUT_DECLARED_OUTPUT") == "true" else 0
     _write_output("failed", "true" if failed else "false")
     return 0
 
