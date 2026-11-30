@@ -370,7 +370,10 @@ export function loadDefinition(relativePath, root) {
   };
 }
 
-export function resolveRobot(inputs, env) {
+const RELEASE_TAG = /^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$/;
+
+// tagRef: report.yml's plan step, which then checks the tag points at GITHUB_SHA.
+export function resolveRobot(inputs, env, { tagRef = false } = {}) {
   const callerRepository = (env.GITHUB_REPOSITORY ?? '').trim();
   const callerSha = (env.GITHUB_SHA ?? '').trim();
   if (!callerRepository || !SHA.test(callerSha)) {
@@ -381,6 +384,9 @@ export function resolveRobot(inputs, env) {
   const repository = (inputs.repository ?? '').trim();
   const ref = (inputs.ref ?? '').trim();
   if (!repository || repository === callerRepository) {
+    if (tagRef && RELEASE_TAG.test(ref)) {
+      return { repository: callerRepository, ref: callerSha, runRef: ref, callerRepository, callerSha };
+    }
     if (ref && ref !== callerSha) {
       throw new ReportError(
         `The robot under test is ${callerRepository} at the checked-out commit ${callerSha}, not ref ${ref}.`
@@ -399,8 +405,8 @@ export function resolveRobot(inputs, env) {
   return { repository, ref, callerRepository, callerSha };
 }
 
-export function planDefinitions(inputs, env, root = process.cwd()) {
-  const robot = resolveRobot(inputs, env);
+export function planDefinitions(inputs, env, root = process.cwd(), options = {}) {
+  const robot = resolveRobot(inputs, env, options);
   const workflowRepository = typeof env.WORKFLOW_REPOSITORY === 'string' ? env.WORKFLOW_REPOSITORY : '';
   const matches = expandDefinitions(inputs.definitions ?? 'verifications/*.toml', root);
   const definitions = [];
@@ -413,7 +419,7 @@ export function planDefinitions(inputs, env, root = process.cwd()) {
     definitions.push({
       ...loaded,
       execution,
-      robot: { repository: robot.repository, ref: robot.ref },
+      robot: { repository: robot.repository, ref: robot.ref, ...(robot.runRef ? { runRef: robot.runRef } : {}) },
       callerRepository: robot.callerRepository,
       artifactPrefix: `vra-${loaded.id}-`,
       workflow: execution === 'capability-verifier' ? verifierWorkflow(loaded.procedure) : '',

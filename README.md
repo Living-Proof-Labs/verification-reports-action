@@ -131,7 +131,7 @@ Leave `evaluators` empty when the run should not declare any. An evaluator that 
 | `artifact-name` | No | `verification-report` | Name of the uploaded report artifact. A second call in the same workflow needs a different name. |
 | `version` | No | empty | Optional version recorded in each `run.json`. |
 | `repository` | No | caller | Another robot repository. `ref` must then be that repository's full commit SHA. |
-| `ref` | No | caller SHA | Robot commit. A release tag is rejected. |
+| `ref` | No | caller SHA | The ref under test: the robot commit, or, with no `repository`, an existing `vX.Y.Z` release tag that points at the caller SHA (otherwise the run fails). Each `run.json` records it as given in `ref`; a fixture run records its commit. Leave it empty until the tag exists. |
 | `media` | No | `true` | Record MCAP and video when capability-verifier records them. |
 | `comment` | No | `false` | Ask capability-verifier to comment on a same-repository pull request. The comment job declares `pull-requests: write`. With this false it never writes. |
 | `evaluators` | No | empty | Path in the caller repository, or the declaration list itself. Empty means no evaluators. |
@@ -145,7 +145,7 @@ Leave `evaluators` empty when the run should not declare any. An evaluator that 
 | `grade` | The robot grade when there is one result, otherwise the `grades` JSON map. |
 | `grades` | JSON map of `definition/configuration` to robot grade. |
 
-`status` is `ok` when the report was written, including when the grade is `FAIL` or `INSUFFICIENT_EVIDENCE`. For each definition and configuration the artifact contains `report.html`, `report.md`, `report.json`, `report.txt`, `SHA256SUMS` and `run.json`, plus `evidence/` with the trial observations and any MCAP or video the run recorded. `run.json` records the tested commit, which is the caller SHA, the lock's declared robot under `declared_robot`, and each pinned input under `inputs`. `report.json` records the same `inputs`. The files are uploaded as the `verification-report` artifact. Callers download that artifact; the files are not left in the caller job's workspace.
+`status` is `ok` when the report was written, including when the grade is `FAIL` or `INSUFFICIENT_EVIDENCE`. For each definition and configuration the artifact contains `report.html`, `report.md`, `report.json`, `report.txt`, `SHA256SUMS` and `run.json`, plus `evidence/` with the trial observations and any MCAP or video the run recorded. `run.json` records the tested commit, which is the caller SHA, the ref under test in `ref`, the lock's declared robot under `declared_robot`, and each pinned input under `inputs`. `report.json` records the same `inputs`. The files are uploaded as the `verification-report` artifact. Callers download that artifact; the files are not left in the caller job's workspace.
 
 ### Checkout
 
