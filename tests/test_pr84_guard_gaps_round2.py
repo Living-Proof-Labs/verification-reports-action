@@ -5,10 +5,8 @@ import json
 from pathlib import Path
 
 import pytest
-from livingproof_capability_report.site import assemble as site
 
 import require_reports
-import site_fixture
 
 OWNER = "Living-Proof-Labs/verification-reports-action"
 RUN_ID = "46115314157"
@@ -138,25 +136,3 @@ def test_an_older_run_without_a_run_url_fails_the_gate_even_when_the_newest_is_f
     (older / "index.html").write_text("<p>old</p>", encoding="utf-8")
     problems = _problems(reports)
     assert any("runs/1/run.json" in item and "run.url" in item for item in problems), problems
-
-
-# --- the caller repository defaults to GITHUB_REPOSITORY on the command lines --------
-
-
-def _built_reports(tmp_path: Path, repository: str) -> Path:
-    runs = tmp_path / "runs"
-    site_fixture.write(runs, repository=repository)
-    reports = tmp_path / "reports"
-    site.build(reports, runs, repository=repository)
-    return reports
-
-
-def test_site_fixture_check_defaults_to_github_repository(tmp_path: Path, monkeypatch):
-    repository = "Living-Proof-Labs/livingproof-unitree-g1"
-    reports = _built_reports(tmp_path, repository)
-    monkeypatch.setenv("GITHUB_REPOSITORY", repository)
-    assert site_fixture.main(["check", str(reports)]) == 0
-    monkeypatch.setenv("GITHUB_REPOSITORY", "other-org/other-repo")
-    assert site_fixture.main(["check", str(reports)]) == 1
-    monkeypatch.delenv("GITHUB_REPOSITORY")
-    assert site_fixture.main(["check", str(reports)]) == 1

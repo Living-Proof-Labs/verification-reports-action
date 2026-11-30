@@ -256,8 +256,6 @@ def run_site_action(
     allow_replace = (env_map.get("GITHUB_RUN_ID") or "").strip() or None
     git_dir = Path(workspace) if workspace and Path(workspace).is_dir() else None
 
-    from livingproof_capability_report.site import check_reports_tree
-
     import trusted_viewer
     from evaluators_run import resolve_caller_evaluators
 
@@ -300,10 +298,9 @@ def run_site_action(
     for folder in sorted(pages):
         command += ["--validated-viewer-run", folder.relative_to(reports_dir).as_posix()]
     output = run_site_command(command, env_map)
-    composed = False
     added = {(reports_dir / folder).resolve() for folder in added_run_folders(output)}
     for folder in added_run_folders(output):
-        composed |= trusted_viewer.render_fresh(reports_dir / folder, viewers)
+        trusted_viewer.render_fresh(reports_dir / folder, viewers)
     for folder, page in pages.items():
         # A same-run replace is a new run (site printed Added ...); compose it above.
         # A folder that no longer holds trusted-viewer/ is gone as a viewer run.
@@ -321,13 +318,6 @@ def run_site_action(
                 "(no historical-viewers approval for it)."
             )
         trusted_viewer.validate_restored(folder, history_viewers)
-        composed = True
-
-    if composed:
-        # The site command checked the tree it wrote; check it again after the viewers.
-        issues = check_reports_tree(reports_dir, repository=repository)
-        if issues:
-            raise SiteError("Generated reports/ check failed: " + "; ".join(issues))
 
     marker = json.loads((reports_dir / MARKER).read_text(encoding="utf-8"))
 

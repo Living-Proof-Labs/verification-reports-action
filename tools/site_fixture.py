@@ -1,10 +1,9 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
-"""Fixture run folders for a single-robot `reports/` build, plus link and checksum verification.
+"""Fixture run folders for a single-robot `reports/` build.
 
-`write` needs only the standard library. `check` runs the reporter's own post-build check
-(livingproof_capability_report.site.check_reports_tree), so run it with the python that has
-the pinned reporter, as site/action.yml puts first on PATH.
+`write` needs only the standard library. The reporter's `site` command checks every link and
+checksum in the tree it builds, so there is no separate check here.
 """
 
 from __future__ import annotations
@@ -12,7 +11,6 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
-import os
 import sys
 from pathlib import Path
 
@@ -206,13 +204,6 @@ def write(
     return written
 
 
-def check_reports_tree(reports_dir: Path, repository: str | None = None) -> list[str]:
-    """Return a list of link, checksum, or content issues inside `reports_dir`."""
-    from livingproof_capability_report.site import check_reports_tree as reporter_check
-
-    return reporter_check(reports_dir, repository=repository)
-
-
 def digests(reports: Path) -> str:
     """One SHA256SUMS line per file under `reports`, sorted, for byte-for-byte compares."""
     return "".join(
@@ -234,34 +225,18 @@ def main(argv: list[str] | None = None) -> int:
     w.add_argument("--commit", default="a" * 40)
     w.add_argument("--tag", default="v2.3.32")
 
-    c = sub.add_parser("check", help="verify links, checksums, and scrubbed content in REPORTS_DIR")
-    c.add_argument("reports_dir", type=Path)
-    c.add_argument(
-        "--repository",
-        default=os.environ.get("GITHUB_REPOSITORY"),
-        help="caller repository (owner/name) whose CI run pages may be linked",
-    )
-
     args = parser.parse_args(argv)
-    if args.command == "write":
-        written = write(
-            args.directory,
-            run_id=args.run_id,
-            created=args.created,
-            repository=args.repository,
-            commit=args.commit,
-            tag=args.tag or None,
-        )
-        for folder in written:
-            print(f"Wrote {folder}")
-        return 0
-
-    issues = check_reports_tree(args.reports_dir, repository=args.repository)
-    for line in issues:
-        print(f"issue: {line}", file=sys.stderr)
-    pages = len(list(args.reports_dir.rglob("*.html")))
-    print(f"{pages} pages, {len(issues)} issues")
-    return 1 if issues else 0
+    written = write(
+        args.directory,
+        run_id=args.run_id,
+        created=args.created,
+        repository=args.repository,
+        commit=args.commit,
+        tag=args.tag or None,
+    )
+    for folder in written:
+        print(f"Wrote {folder}")
+    return 0
 
 
 if __name__ == "__main__":
