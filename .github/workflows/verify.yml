@@ -140,13 +140,10 @@ jobs:
       - name: Verify workflow outputs
         env:
           STATUS: ${{ needs.action-smoke.outputs.status }}
-          GRADES: ${{ needs.action-smoke.outputs.grades }}
           VERSION: ${{ needs.version.outputs.semver-version }}
         run: |
           set -euo pipefail
           test "$STATUS" = "ok"
-          test "$(jq -r '.["fixture-hallway/stock"]' <<<"$GRADES")" = "PASS"
-          test "$(jq -r '.["fixture-scenario/stock"]' <<<"$GRADES")" = "FAIL"
           if [ "$GITHUB_EVENT_NAME" = "pull_request" ] && [ "$GITHUB_BASE_REF" = "main" ]; then
             test -n "$VERSION"
           fi
@@ -170,7 +167,7 @@ jobs:
             done
             (cd "$dir" && sha256sum -c SHA256SUMS)
             test "$(jq -r '.summaries[0].grade' "$dir/report.json")" = "$grade"
-            test "$(jq -r '.outcome[0].grade' "$dir/run.json")" = "$grade"
+            test "$(jq 'has("outcome")' "$dir/run.json")" = "false"
             test "$(jq -r .procedure "$dir/run.json")" = "$procedure"
             test "$(jq -r .robot.commit "$dir/run.json")" = "$GITHUB_SHA"
             test "$(jq -r .version "$dir/run.json")" = "$VERSION"
@@ -239,14 +236,10 @@ jobs:
       - name: Verify workflow outputs
         env:
           STATUS: ${{ needs.g1-smoke.outputs.status }}
-          GRADES: ${{ needs.g1-smoke.outputs.grades }}
           VERSION: ${{ needs.version.outputs.semver-version }}
         run: |
           set -euo pipefail
           test "$STATUS" = "ok"
-          grade="$(jq -r '.["unitree-g1-stock-mujoco-hallway/stock"]' <<<"$GRADES")"
-          test -n "$grade"
-          test "$grade" != "null"
           if [ "$GITHUB_EVENT_NAME" = "pull_request" ] && [ "$GITHUB_BASE_REF" = "main" ]; then
             test -n "$VERSION"
           fi
@@ -269,9 +262,8 @@ jobs:
           grade="$(jq -r '.summaries[0].grade' "$dir/report.json")"
           test -n "$grade"
           test "$grade" != "null"
-          test "$(jq -r '.outcome[0].grade' "$dir/run.json")" = "$grade"
           test "$(jq -r '.summaries[0].n' "$dir/report.json")" = "1"
-          test "$(jq -r '.outcome[0].trials' "$dir/run.json")" = "1"
+          test "$(jq 'has("outcome")' "$dir/run.json")" = "false"
           test "$(jq -r .procedure "$dir/run.json")" = "walk-hallway"
           test "$(jq -r .robot.repository "$dir/run.json")" = "Living-Proof-Labs/livingproof-unitree-g1"
           test "$(jq -r .robot.commit "$dir/run.json")" = "$G1_COMMIT"
@@ -409,16 +401,12 @@ jobs:
       - name: Compare the advisory on and off reports
         env:
           ADVISORY_LINES: ${{ steps.advisory-off.outputs.count }}
-          ON_GRADE: ${{ needs.g1-smoke.outputs.grade }}
-          ON_GRADES: ${{ needs.g1-smoke.outputs.grades }}
         run: |
           python tools/compare_integrity.py \
             --on artifacts/smoke-report \
             --off artifacts/advisory-off \
             --grade FAIL \
-            --advisory-lines "$ADVISORY_LINES" \
-            --grades "$ON_GRADES"
-          test "$ON_GRADE" = "FAIL"
+            --advisory-lines "$ADVISORY_LINES"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: g1-advisory-off-report

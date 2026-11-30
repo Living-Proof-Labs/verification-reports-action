@@ -6,7 +6,7 @@ The manual is built from this page and the `docs/` folder, and it is published a
 
 ## What it does
 
-Living Proof Verification Reports runs your robot's verifications in your own CI, on your own runners, and writes a report for each change that you can review. The definitions stay in your robot repository. If the robot fails a check, the CI run still passes: the report was written, and its grade tells you how the robot did.
+Living Proof Verification Reports runs your robot's verifications in your own CI, on your own runners, and writes a report for each change that you can review. The definitions stay in your robot repository. If the robot fails a check, the CI run still passes: the report was written, and the report shows what each evaluator declared.
 
 ## Who it's for
 
@@ -45,7 +45,7 @@ Replace `vX.Y.Z` with the release you want. Put your definition files in the rob
 
 ## The real G1 example
 
-To see the whole thing working end to end, look at how this repository verifies a real robot. This repository runs that hallway itself. The `g1-smoke` job in [`.github/workflows/verify.yml`](https://github.com/Living-Proof-Labs/verification-reports-action/blob/main/.github/workflows/verify.yml#L197-L218) calls the workflow on `Living-Proof-Labs/livingproof-unitree-g1`. A robot repository writes `uses: Living-Proof-Labs/verification-reports-action/.github/workflows/report.yml@<release>` instead of `uses: ./.github/workflows/report.yml`.
+To see the whole thing working end to end, look at how this repository verifies a real robot. This repository runs that hallway itself. The `g1-smoke` job in [`.github/workflows/verify.yml`](https://github.com/Living-Proof-Labs/verification-reports-action/blob/main/.github/workflows/verify.yml#L194-L215) calls the workflow on `Living-Proof-Labs/livingproof-unitree-g1`. A robot repository writes `uses: Living-Proof-Labs/verification-reports-action/.github/workflows/report.yml@<release>` instead of `uses: ./.github/workflows/report.yml`.
 
 Excerpt from `.github/workflows/verify.yml`:
 
@@ -141,10 +141,8 @@ Leave `evaluators` empty when the run should not declare any. An evaluator that 
 | --- | --- |
 | `report-path` | Directory of the written reports inside the collect job. |
 | `status` | `ok` when a report was written for every definition. |
-| `grade` | The robot grade when there is one result, otherwise the `grades` JSON map. |
-| `grades` | JSON map of `definition/configuration` to robot grade. |
 
-`status` is `ok` when the report was written, including when the grade is `FAIL` or `INSUFFICIENT_EVIDENCE`. For each definition and configuration the artifact contains `report.html`, `report.md`, `report.json`, `report.txt`, `SHA256SUMS` and `run.json`, plus `evidence/` with the trial observations and any MCAP or video the run recorded. `run.json` records the tested commit, which is the caller SHA, the ref under test in `ref`, the lock's declared robot under `declared_robot`, and each pinned input under `inputs`. `report.json` records the same `inputs`. The files are uploaded as the `verification-report` artifact. Callers download that artifact; the files are not left in the caller job's workspace.
+`status` is `ok` when the report was written, whatever the evaluators declared. The action has no grade output and accepts a report with no run summary or grade. `run.json` carries no outcome: what a run showed comes from the report. For each definition and configuration the artifact contains `report.html`, `report.md`, `report.json`, `report.txt`, `SHA256SUMS` and `run.json`, plus `evidence/` with the trial observations and any MCAP or video the run recorded. `run.json` records the tested commit, which is the caller SHA, the ref under test in `ref`, the lock's declared robot under `declared_robot`, and each pinned input under `inputs`. `report.json` records the same `inputs`. The files are uploaded as the `verification-report` artifact. Callers download that artifact; the files are not left in the caller job's workspace.
 
 ### Checkout
 

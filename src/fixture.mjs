@@ -48,7 +48,7 @@ export function fixtureReportFiles(expected, summary, where) {
       if (name !== 'report.txt') files[name] = readFileSync(path.join(work, name), 'utf8');
     }
     const [reported] = readSummaries(JSON.parse(files['report.json']), `${where} report.json`);
-    if (reported.grade !== summary.grade || reported.capability !== summary.capability) {
+    if (reported?.grade !== summary.grade || reported?.capability !== summary.capability) {
       throw new ReportError(`${where}: report.json does not match expected.json`);
     }
     return files;
@@ -74,11 +74,8 @@ export function runFixtureDefinition(item, { root, outputDir, env, version }) {
         );
       }
       const summary = JSON.parse(readFileSync(manifestPath, 'utf8'));
-      if (typeof summary.grade !== 'string' || !summary.grade) {
-        throw new ReportError(`${manifestPath}: grade is missing`);
-      }
       const evidence = path.join(expected, 'evidence');
-      const record = buildRunRecord({ item, configuration, summary, env, version });
+      const record = buildRunRecord({ item, configuration, env, version });
       writeConfiguration(path.join(staging, configuration), {
         files: fixtureReportFiles(expected, summary, `${item.path}: ${item.id}/${configuration}`),
         evidence: existsSync(evidence) ? evidence : null,

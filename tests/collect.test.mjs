@@ -72,8 +72,7 @@ test('plan, fixture-run and collect reproduce the full fixture report', async ()
       tempRoot
     );
     assert.equal(collected.outputs.status, 'ok');
-    assert.equal(collected.grades['fixture-hallway/stock'], 'PASS');
-    assert.equal(collected.grades['fixture-scenario/stock'], 'FAIL');
+    assert.equal(collected.grades, undefined);
     execFileSync('sha256sum', ['-c', 'SHA256SUMS'], {
       cwd: path.join(outputDir, 'fixture-hallway', 'stock'),
     });
@@ -123,9 +122,9 @@ test('scripts load from this repo when the caller directory has no src', () => {
         GITHUB_OUTPUT: path.join(tempRoot, 'collect-out.txt'),
       }),
     });
-    const grades = readFileSync(path.join(tempRoot, 'collect-out.txt'), 'utf8');
-    assert.match(grades, /^status=ok$/m);
-    assert.match(grades, /"fixture-scenario\/stock":"FAIL"/);
+    const outputs = readFileSync(path.join(tempRoot, 'collect-out.txt'), 'utf8');
+    assert.match(outputs, /^status=ok$/m);
+    assert.doesNotMatch(outputs, /^grades?[=<]/m);
     assert.equal(existsSync(path.join(outputDir, 'fixture-hallway', 'stock', 'report.json')), true);
   } finally {
     rmSync(tempRoot, { recursive: true, force: true });
@@ -206,7 +205,7 @@ test('a verifier plan does not merge another job\'s fixture reports', async () =
       }),
       tempRoot
     ));
-    assert.equal(collected.grades['unitree-g1-stock-mujoco-hallway/stock'], 'PASS');
+    assert.equal(collected.outputs.status, 'ok');
     assert.equal(existsSync(path.join(outputDir, 'fixture-hallway')), false);
     assert.equal(existsSync(path.join(outputDir, 'fixture-scenario')), false);
     assert.deepEqual(
@@ -292,7 +291,7 @@ test('verifier artifacts are assembled and a missing report fails', () => {
       tempRoot
     ));
     assert.equal(collected.outputs.status, 'ok');
-    assert.equal(collected.outputs.grade, 'INSUFFICIENT_EVIDENCE');
+    assert.equal(collected.outputs.grade, undefined);
     const directory = path.join(outputDir, 'corner', 'stock');
     execFileSync('sha256sum', ['-c', 'SHA256SUMS'], { cwd: directory });
     assert.equal(readFileSync(path.join(directory, 'evidence', 'observation.json'), 'utf8'), '{"trial":0}\n');
@@ -303,7 +302,7 @@ test('verifier artifacts are assembled and a missing report fails', () => {
     assert.equal(readFileSync(path.join(directory, 'evidence', 'mcap', 'trial.mcap'), 'utf8'), 'mcap');
     const run = JSON.parse(readFileSync(path.join(directory, 'run.json'), 'utf8'));
     const report = JSON.parse(readFileSync(path.join(directory, 'report.json'), 'utf8'));
-    assert.equal(run.outcome[0].grade, 'INSUFFICIENT_EVIDENCE');
+    assert.equal(Object.hasOwn(run, 'outcome'), false);
     assert.equal(run.robot.commit, SHA);
     assert.equal(run.version, '4.5.6');
     assert.equal(run.inputs.length, REQUIRED_INPUTS.length);

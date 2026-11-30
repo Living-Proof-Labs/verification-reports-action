@@ -43,10 +43,16 @@ test('action.yml keeps the composite contract aligned with the workflow', () => 
     assert.match(workflow, new RegExp(`^\\s+${key}:`, 'm'));
     assert.match(readme, new RegExp(`\\| \`${key}\` \\|`));
   }
-  for (const key of ['report-path', 'status', 'grade', 'grades']) {
+  for (const key of ['report-path', 'status']) {
     assert.match(actionYml, new RegExp(`^\\s+${key}:`, 'm'));
     assert.match(workflow, new RegExp(`^\\s+${key}:`, 'm'));
     assert.match(readme, new RegExp(`\\| \`${key}\` \\|`));
+  }
+  // #143: no grade outputs.
+  for (const key of ['grade', 'grades']) {
+    assert.doesNotMatch(actionYml, new RegExp(`^\\s+${key}:`, 'm'));
+    assert.doesNotMatch(workflow, new RegExp(`^ {6}${key}:`, 'm'));
+    assert.doesNotMatch(readme, new RegExp(`\\| \`${key}\` \\|`));
   }
   assert.doesNotMatch(actionYml, /^\s+evaluators:/m);
   assert.doesNotMatch(actionYml, /INPUT_EVALUATORS/);
@@ -64,11 +70,10 @@ test('runAction writes both fixture procedures and keeps a FAIL grade successful
       callerEnv({ INPUT_OUTPUT_DIR: outputDir, GITHUB_OUTPUT: githubOutput })
     );
     assert.equal(result.status, 'ok');
-    assert.equal(result.grades['fixture-hallway/stock'], 'PASS');
-    assert.equal(result.grades['fixture-scenario/stock'], 'FAIL');
+    assert.deepEqual(Object.keys(result.outputs).sort(), ['report-path', 'status']);
     const outputs = readFileSync(githubOutput, 'utf8');
     assert.match(outputs, /^status=ok$/m);
-    assert.match(outputs, /"fixture-scenario\/stock":"FAIL"/);
+    assert.doesNotMatch(outputs, /^grades?[=<]/m);
 
     for (const [id, grade, procedure] of [
       ['fixture-hallway', 'PASS', 'walk-hallway'],
@@ -82,7 +87,7 @@ test('runAction writes both fixture procedures and keeps a FAIL grade successful
       const report = JSON.parse(readFileSync(path.join(directory, 'report.json'), 'utf8'));
       assert.equal(report.summaries[0].grade, grade);
       const run = JSON.parse(readFileSync(path.join(directory, 'run.json'), 'utf8'));
-      assert.equal(run.outcome[0].grade, grade);
+      assert.equal(Object.hasOwn(run, 'outcome'), false);
       assert.equal(run.procedure, procedure);
       assert.equal(run.robot.commit, SHA);
       assert.equal(run.declared_robot.commit, DECLARED);

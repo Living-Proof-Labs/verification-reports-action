@@ -161,14 +161,8 @@ export function assembleVerifierDefinition(item, downloadRoot, outputDir, env, v
     }
     const report = JSON.parse(readFileSync(path.join(directory, 'report.json'), 'utf8'));
     copyCitedDetails(reportArtifact, directory, report);
-    const summaries = readSummaries(report, path.join(directory, 'report.json'));
-    const record = buildRunRecord({
-      item,
-      configuration,
-      summary: summaries[0],
-      env,
-      version,
-    });
+    readSummaries(report, path.join(directory, 'report.json'));
+    const record = buildRunRecord({ item, configuration, env, version });
     // report.json came from the lock's reporter image, so the page is re-rendered by it too.
     const reporterImage = record.inputs.length > 0 ? lockReporterImage(record.inputs) : undefined;
     stampReportInputs(directory, record.inputs, { reporterImage });
