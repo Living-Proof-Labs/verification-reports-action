@@ -45,8 +45,9 @@ test('the production pages job publishes the G1 report and not the fixture smoke
   assert.match(requireReports, /this repository's fixture/);
   assert.match(production, /G1_STATUS: \$\{\{ steps\.g1-site\.outcome \}\}/);
   assert.doesNotMatch(production, /test -f artifacts\/site\/reports/);
-  assert.match(production, /EVENT_RUN: \$\{\{ github\.event\.workflow_run\.id \}\}/);
-  assert.equal(production.split('run-id: ${{ steps.verify-run.outputs.id }}').length - 1, 1);
+  // Release-first (#142): the G1 report comes from this run's g1-report job.
+  assert.doesNotMatch(production, /workflow_run|run-id:|verify-run/);
+  assert.match(production, /needs: g1-report\n/);
   assert.match(production, /output-dir: artifacts\/site\/reports\/g1/);
   const resetExpr = "${{ inputs.reset_history && 'true' || 'false' }}";
   assert.equal(production.split(resetExpr).length - 1, 1);

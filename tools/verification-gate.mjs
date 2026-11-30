@@ -18,7 +18,8 @@ export const verificationJobs = [
 ];
 
 export function versionRuns(event, baseRef = '') {
-  return event === 'push' || (event === 'pull_request' && baseRef === 'main');
+  // No forecast on a main push (releases.md L174-180).
+  return event === 'pull_request' && baseRef === 'main';
 }
 
 export function verifyResults(needs, event, baseRef = '') {
