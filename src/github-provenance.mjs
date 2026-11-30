@@ -524,6 +524,14 @@ export function githubProvenanceClient(env = process.env, fetchImpl = globalThis
   const token = env.GITHUB_TOKEN || env.GH_TOKEN || '';
   const api = (env.GITHUB_API_URL || 'https://api.github.com').replace(/\/$/, '');
   return {
+    async tagCommit(repository, tag) {
+      try {
+        return await peelTag({ name: 'ref', repository, tag }, api, token, fetchImpl);
+      } catch (error) {
+        if (error instanceof ReportError) throw error;
+        throw new ReportError(`ref: ${error.message}`);
+      }
+    },
     async resolve(pin) {
       try {
         return await resolvePin(pin, { token, api, fetch: fetchImpl });

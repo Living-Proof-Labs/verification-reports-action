@@ -89,6 +89,8 @@ export function buildRunRecord({ item, configuration, summary, env, version }) {
       sha: tested.ref,
       url: `${server}/${tested.repository}/commit/${tested.ref}`,
     },
+    // The ref under test as given; the fixture run always records its commit.
+    ref: item.execution === 'fixture' ? tested.ref : tested.runRef || tested.ref,
     releases: withUrls,
     definition: item.path,
     version: version ?? '',
