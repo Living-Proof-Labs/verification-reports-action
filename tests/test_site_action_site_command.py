@@ -86,8 +86,6 @@ def test_the_site_action_runs_the_pinned_site_command_with_the_caller_repository
         CALLER,
         "--allow-replace-run-id",
         "4242",
-        "--git-dir",
-        str(tmp_path),
         "--exclude-run",
         "918",
         "--exclude-run",

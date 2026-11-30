@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import { matrixFor, planDefinitions } from './definitions.mjs';
+import { matrixFor, planDefinitions, ReportError } from './definitions.mjs';
 import { resolveCallerEvaluators } from './evaluators.mjs';
 import { githubProvenanceClient } from './github-provenance.mjs';
 import { writeGithubOutput } from './github-output.mjs';
@@ -13,8 +13,9 @@ export async function writePlan(env = process.env, root = process.cwd(), client 
     repository: env.INPUT_REPOSITORY,
     ref: env.INPUT_REF,
   };
-  const plan = planDefinitions(inputs, env, root);
+  const plan = planDefinitions(inputs, env, root, { tagRef: true });
   const resolver = client ?? githubProvenanceClient(env);
+  await assertRunRef(plan.robot, resolver);
   const declared = resolveCallerEvaluators(env.INPUT_EVALUATORS ?? '', root);
   for (const item of plan.definitions) {
     const notice = ignoredEvaluatorNotice(item.lock);
@@ -62,6 +63,21 @@ export async function writePlan(env = process.env, root = process.cwd(), client 
   };
   writeGithubOutput(env, outputs);
   return { plan: serialised, outputs, planPath };
+}
+
+async function assertRunRef(robot, resolver) {
+  if (!robot.runRef) return;
+  const commit = await resolver.tagCommit(robot.callerRepository, robot.runRef);
+  if (commit === null) {
+    throw new ReportError(
+      `ref ${robot.runRef} is not a tag in ${robot.callerRepository}. expected an existing release tag at the checked-out commit ${robot.callerSha}.`
+    );
+  }
+  if (commit !== robot.callerSha) {
+    throw new ReportError(
+      `ref ${robot.runRef} points at ${commit}, not the checked-out commit ${robot.callerSha}. A release ref must be the tag of the commit under test.`
+    );
+  }
 }
 
 function trialMatrix(plan, procedure) {

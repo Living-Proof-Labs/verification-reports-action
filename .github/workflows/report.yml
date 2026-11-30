@@ -46,7 +46,9 @@ on:
         default: ''
         required: false
       ref:
-        description: Robot commit. Empty means the caller's checked-out commit. A release tag is rejected.
+        description: >-
+          Ref under test. Empty means the caller's checked-out commit. With no repository, an existing
+          vX.Y.Z release tag that points at that commit is also accepted and recorded as the run's ref.
         type: string
         default: ''
         required: false

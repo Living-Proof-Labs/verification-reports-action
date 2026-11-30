@@ -254,7 +254,6 @@ def run_site_action(
         )
 
     allow_replace = (env_map.get("GITHUB_RUN_ID") or "").strip() or None
-    git_dir = Path(workspace) if workspace and Path(workspace).is_dir() else None
 
     import trusted_viewer
     from evaluators_run import resolve_caller_evaluators
@@ -290,8 +289,6 @@ def run_site_action(
     ]
     if allow_replace:
         command += ["--allow-replace-run-id", allow_replace]
-    if git_dir is not None:
-        command += ["--git-dir", str(git_dir)]
     for entry in exclude_runs:
         command += ["--exclude-run", entry]
     # Each restored viewer run passed validate_history above; site rechecks everything else.
