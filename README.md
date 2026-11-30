@@ -115,7 +115,7 @@ An evaluator is a check that reads a run and adds a card to the report, such as 
 
 Each line has the form `owner/repo@<vX.Y.Z or 40-hex sha>/path.json`, pinned like the action itself, and points at a descriptor validated against `livingproof-evaluator-implementation/1`.
 
-If you want to write your own evaluator, start with the schema [`implementation.schema.json`](https://github.com/Living-Proof-Labs/livingproof-evaluator/blob/main/schema/implementation.schema.json), and the explainer [`implementation-descriptor.md`](https://github.com/Living-Proof-Labs/livingproof-evaluator/blob/main/docs/implementation-descriptor.md).
+If you want to write your own evaluator, start with the schema [`implementation.schema.json`](https://github.com/Living-Proof-Labs/livingproof-evaluator/blob/main/schema/implementation.schema.json) and the explainer [`implementation-descriptor.md`](https://github.com/Living-Proof-Labs/livingproof-evaluator/blob/main/docs/implementation-descriptor.md).
 
 Leave `evaluators` empty when the run should not declare any. An evaluator that reads recorded media needs `media: true`. How a path or an inline list is passed on is in [docs/workflow.md](docs/workflow.md).
 
