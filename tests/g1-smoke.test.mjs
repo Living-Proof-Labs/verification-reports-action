@@ -418,7 +418,7 @@ test('the mock smoke and the real G1 smoke are both required, and their artifact
 test('removing either smoke job from the gate fails the gate', () => {
   for (const event of ['pull_request', 'merge_group', 'push']) {
     const baseRef = event === 'pull_request' ? 'main' : '';
-    const version = event === 'push' || baseRef === 'main' ? 'success' : 'skipped';
+    const version = event === 'pull_request' && baseRef === 'main' ? 'success' : 'skipped';
     const needs = Object.fromEntries(verificationJobs.map((job) => [job, { result: job === 'version' ? version : 'success' }]));
     for (const job of ['action-smoke', 'g1-smoke']) {
       const failed = structuredClone(needs);

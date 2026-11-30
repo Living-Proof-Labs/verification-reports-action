@@ -9,7 +9,7 @@ import { verificationJobs, verifyResults } from '../tools/verification-gate.mjs'
 const verifyYml = readFileSync(new URL('../.github/workflows/verify.yml', import.meta.url), 'utf8');
 
 function evidence(event, baseRef = '') {
-  const version = event === 'push' || (event === 'pull_request' && baseRef === 'main') ? 'success' : 'skipped';
+  const version = event === 'pull_request' && baseRef === 'main' ? 'success' : 'skipped';
   return Object.fromEntries(verificationJobs.map((job) => [job, { result: job === 'version' ? version : 'success' }]));
 }
 
@@ -80,7 +80,7 @@ test('the gate job is the org check name and runs for pull_request and merge_gro
   assert.match(gate, /VERIFICATION_NEEDS: \$\{\{ toJSON\(needs\) \}\}/);
   assert.match(gate, /VERIFICATION_EVENT: \$\{\{ github\.event_name \}\}/);
   assert.match(gate, /VERIFICATION_BASE_REF: \$\{\{ github\.base_ref \}\}/);
-  assert.match(verifyYml, /github\.event_name == 'push' \|\|/);
+  assert.doesNotMatch(verifyYml, /github\.event_name == 'push' \|\|/);
   assert.match(verifyYml, /github\.event_name == 'pull_request' && github\.base_ref == 'main'/);
 });
 

@@ -1,6 +1,6 @@
 # Reports
 
-Each release publishes the Unitree G1 example from that release's Verify run, built with this Action's `site` step. The mock robot smoke stays in Verify and is not published on Pages.
+Each release publishes the Unitree G1 example run after the release with the released version, built with this Action's `site` step. The mock robot smoke stays in Verify and is not published on Pages.
 
 [Unitree G1 report](https://docs.livingprooflabs.com/verification-reports-action/reports/)
 
