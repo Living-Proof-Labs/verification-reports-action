@@ -135,7 +135,7 @@ Leave `evaluators` empty when the run should not declare any. An evaluator that 
 | `media` | No | `true` | Record MCAP and video when capability-verifier records them. |
 | `comment` | No | `false` | Ask capability-verifier to comment on a same-repository pull request. The comment job declares `pull-requests: write`. With this false it never writes. |
 | `evaluators` | No | empty | Path in the caller repository, or the declaration list itself. Empty means no evaluators. |
-| `capability-report-release` | No | `3.27.7` | Reporter package version, without a v, for example `3.27.10`; a leading v is refused. The reporter runs from `ghcr.io/living-proof-labs/livingproof-capability-report:<version>`, pinned by the digest that release publishes. The default is the version this Action release was tested with. `run.json` (`capability_report_release`) and the report's Pinned inputs record the version used. The `site` step takes the same input. |
+| `capability-report-release` | No | `3.27.10` | Reporter package version, without a v, for example `3.27.10`; a leading v is refused. The reporter runs from `ghcr.io/living-proof-labs/livingproof-capability-report:<version>`, pinned by the digest that release publishes. The default is the version this Action release was tested with. `run.json` (`capability_report_release`) and the report's Pinned inputs record the version used. The `site` step takes the same input. |
 
 ### Outputs
 

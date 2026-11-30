@@ -49,7 +49,7 @@ inputs:
       runs from ghcr.io/living-proof-labs/livingproof-capability-report:<version>,
       pinned by the digest that release publishes. The default is the version
       this Action release was tested with.
-    default: '3.27.7'
+    default: '3.27.10'
 outputs:
   report-path:
     description: Directory of the written reports.

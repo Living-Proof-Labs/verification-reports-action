@@ -17,8 +17,8 @@ export const IMAGE = 'ghcr.io/living-proof-labs/livingproof-capability-report';
 export const REPOSITORY = 'Living-Proof-Labs/livingproof-capability-report';
 // The version this Action release was tested with, and the digest its release publishes.
 export const TESTED = {
-  version: '3.27.7',
-  digest: 'sha256:077914512a6a6071ca9dcd38831e901dfabc4287db8e659602b47e0afd0646b6',
+  version: '3.27.10',
+  digest: 'sha256:9c43816728dc335e6262f8be11c82be26ab82be64ca3a773add4cc7145ba36d3',
 };
 
 const VERSION = /^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$/;
