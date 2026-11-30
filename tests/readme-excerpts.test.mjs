@@ -35,7 +35,7 @@ function items(text) {
   return text.split('\n').map((line) => line.trim()).filter((line) => line && !line.startsWith('#'));
 }
 
-test('the README caller example declares evaluators.yml and the mocks at a release tag (#147)', () => {
+test('the README caller example declares the mocks at a release tag (#147)', () => {
   const readme = read('README.md');
   assert.equal(readme.includes('Excerpt from `.github/workflows/verify.yml`'), false);
   const example = fencedAfter(readme, 'Example caller for the hallway:');
@@ -49,7 +49,8 @@ test('the README caller example declares evaluators.yml and the mocks at a relea
   const own = items(read('tests/smoke/own-evaluators.txt')).map(
     (path) => `- Living-Proof-Labs/verification-reports-action@vX.Y.Z/${path}`,
   );
-  assert.deepEqual(declared, [...items(read('evaluators.yml')), ...own]);
+  // Other evaluators appear only in the evaluators.yml excerpt (test_no_evaluator_viewers.py).
+  assert.deepEqual(declared, own);
   assert.ok(own.length > 0);
 });
 
