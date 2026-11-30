@@ -229,7 +229,6 @@ def compare_on_off(
     *,
     grade: str | None = None,
     advisory_lines: int | None = None,
-    grades: str | None = None,
 ) -> int:
     """Compare two collected reports. Exit 0 when grade, scenario, integrity and evidence match.
 
@@ -295,14 +294,6 @@ def compare_on_off(
         if "placeholder" in off_html.lower():
             print(f"{key}: advisory-off report contains a placeholder")
             failed = True
-    if grades:
-        parsed = json.loads(grades)
-        if not isinstance(parsed, dict) or not parsed:
-            print("grades output is empty")
-            return 1
-        if grade is not None and any(value != grade for value in parsed.values()):
-            print(f"grades output is not {grade}: {parsed}")
-            failed = True
     if failed:
         return 1
     print("no difference")
@@ -325,7 +316,6 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--advisory-lines", type=int, help="advisory cards expected on the on report"
     )
-    parser.add_argument("--grades", help="JSON grade map from the on workflow")
     parser.add_argument("--verdicts", type=Path, help="committed Scenario view to compare with")
     parser.add_argument("--report", type=Path, help="collected report.json for --verdicts")
     args = parser.parse_args(argv)
@@ -341,7 +331,6 @@ def main(argv: list[str] | None = None) -> int:
             args.off,
             grade=args.grade,
             advisory_lines=args.advisory_lines,
-            grades=args.grades,
         )
     if args.evidence is None or args.bundle is None:
         parser.error("--evidence and --bundle are required")

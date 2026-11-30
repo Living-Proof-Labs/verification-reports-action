@@ -48,14 +48,8 @@ outputs:
     description: Directory of the written reports.
     value: ${{ steps.run.outputs.report-path }}
   status:
-    description: ok when a report was written for every definition. A robot grade does not change this.
+    description: ok when a report was written for every definition.
     value: ${{ steps.run.outputs.status }}
-  grade:
-    description: The robot grade when there is one result, otherwise the grades JSON map.
-    value: ${{ steps.run.outputs.grade }}
-  grades:
-    description: JSON map of definition/configuration to robot grade.
-    value: ${{ steps.run.outputs.grades }}
 runs:
   using: composite
   steps:

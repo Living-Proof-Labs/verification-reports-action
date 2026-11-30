@@ -4,7 +4,7 @@ import path from 'node:path';
 import { ReportError, planDefinitions } from './definitions.mjs';
 import { runFixtureDefinition } from './fixture.mjs';
 import { writeGithubOutput } from './github-output.mjs';
-import { gradeMap, outputsFromGrades } from './report.mjs';
+import { actionOutputs, checkReports } from './report.mjs';
 
 const WORKFLOW_GUIDANCE =
   'This composite action cannot call capability-verifier walk-hallway.yml or scenario.yml. Those workflows use matrices, containers and separate runners. Call .github/workflows/report.yml instead.';
@@ -42,10 +42,10 @@ export function runAction(env = process.env, root = process.cwd()) {
       throw error;
     }
   }
-  const grades = gradeMap(outputDir, plan);
-  const outputs = outputsFromGrades(grades, outputDir);
+  checkReports(outputDir, plan);
+  const outputs = actionOutputs(outputDir);
   writeGithubOutput(env, outputs);
-  return { reportPath: outputDir, status: outputs.status, grade: outputs.grade, grades, outputs };
+  return { reportPath: outputDir, status: outputs.status, outputs };
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {

@@ -24,15 +24,14 @@ export function readSummaries(report, where) {
       `${where}: report.json report_version ${JSON.stringify(report.report_version)} is not 1.0.0`
     );
   }
-  if (!Array.isArray(report.summaries) || report.summaries.length === 0) {
-    throw new Error(`${where}: report.json has no summaries`);
+  // A report may carry no run summary, and a summary may carry no grade (#143).
+  if (report.summaries === undefined) return [];
+  if (!Array.isArray(report.summaries)) {
+    throw new Error(`${where}: report.json summaries must be a list`);
   }
   return report.summaries.map((summary, index) => {
     if (!summary || typeof summary !== 'object') {
       throw new Error(`${where}: summaries[${index}] is not an object`);
-    }
-    if (typeof summary.grade !== 'string' || !/^[A-Z][A-Z0-9_]*$/.test(summary.grade)) {
-      throw new Error(`${where}: summaries[${index}].grade is missing`);
     }
     if (!summary.system || typeof summary.system.id !== 'string') {
       throw new Error(`${where}: summaries[${index}].system.id is missing`);
@@ -44,7 +43,7 @@ export function readSummaries(report, where) {
   });
 }
 
-export function buildRunRecord({ item, configuration, summary, env, version }) {
+export function buildRunRecord({ item, configuration, env, version }) {
   const server = (env.GITHUB_SERVER_URL ?? 'https://github.com').replace(/\/$/, '');
   const tested = item.robot;
   const caller = item.callerRepository || tested.repository;
@@ -70,16 +69,6 @@ export function buildRunRecord({ item, configuration, summary, env, version }) {
     variant: item.id,
     verification: item.id,
     procedure: item.procedure,
-    outcome: [
-      {
-        capability: summary.capability,
-        system: summary.system.id,
-        grade: summary.grade,
-        passed: summary.k ?? null,
-        trials: summary.n ?? null,
-        required: summary.required_passes ?? null,
-      },
-    ],
     run: {
       id: runId,
       url: `${server}/${caller}/actions/runs/${runId}`,
@@ -337,29 +326,19 @@ export function copyTreeContents(source, destination) {
   copyTree(source, destination);
 }
 
-export function gradeMap(outputDir, plan) {
-  const grades = {};
+/** Check every written report.json and its SHA256SUMS. A report needs no grade (#143). */
+export function checkReports(outputDir, plan) {
   for (const item of plan.definitions) {
     for (const configuration of item.configurations) {
       assertConfigurationSlug(configuration, item.path ?? 'collect');
       const directory = path.join(outputDir, item.id, configuration);
       const reportPath = path.join(directory, 'report.json');
-      const report = JSON.parse(readFileSync(reportPath, 'utf8'));
-      const summaries = readSummaries(report, reportPath);
+      readSummaries(JSON.parse(readFileSync(reportPath, 'utf8')), reportPath);
       assertChecksums(directory);
-      grades[`${item.id}/${configuration}`] = summaries.map((summary) => summary.grade).join(',');
     }
   }
-  return grades;
 }
 
-export function outputsFromGrades(grades, reportPath) {
-  const values = Object.values(grades);
-  const grade = values.length === 1 ? values[0] : JSON.stringify(grades);
-  return {
-    'report-path': reportPath,
-    status: 'ok',
-    grade,
-    grades: JSON.stringify(grades),
-  };
+export function actionOutputs(reportPath) {
+  return { 'report-path': reportPath, status: 'ok' };
 }

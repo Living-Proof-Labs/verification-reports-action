@@ -77,14 +77,8 @@ on:
         description: Directory of the written reports, also uploaded under artifact-name.
         value: ${{ jobs.collect.outputs.report-path }}
       status:
-        description: ok when a report was written for every definition. A robot grade does not change this.
+        description: ok when a report was written for every definition.
         value: ${{ jobs.collect.outputs.status }}
-      grade:
-        description: The robot grade when there is one result, otherwise the grades JSON map.
-        value: ${{ jobs.collect.outputs.grade }}
-      grades:
-        description: JSON map of definition/configuration to robot grade.
-        value: ${{ jobs.collect.outputs.grades }}
 permissions:
   contents: read
 jobs:
@@ -293,8 +287,6 @@ jobs:
     outputs:
       report-path: ${{ steps.collect.outputs.report-path }}
       status: ${{ steps.collect.outputs.status }}
-      grade: ${{ steps.collect.outputs.grade }}
-      grades: ${{ steps.collect.outputs.grades }}
     steps:
       - name: Caller repository
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0

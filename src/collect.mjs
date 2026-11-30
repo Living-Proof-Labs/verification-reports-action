@@ -5,7 +5,7 @@ import { ReportError } from './definitions.mjs';
 import { assembleVerifierDefinition, mergeFixtureArtifacts } from './assemble.mjs';
 import { assertRecordsPassed } from './provenance.mjs';
 import { writeGithubOutput } from './github-output.mjs';
-import { gradeMap, outputsFromGrades } from './report.mjs';
+import { actionOutputs, checkReports } from './report.mjs';
 
 export function collectReports(env = process.env, root = process.cwd()) {
   const planPath = env.INPUT_PLAN_PATH;
@@ -31,10 +31,10 @@ export function collectReports(env = process.env, root = process.cwd()) {
     if (item.execution !== 'capability-verifier') continue;
     assembleVerifierDefinition(item, verifierRoot, outputDir, env, version);
   }
-  const grades = gradeMap(outputDir, plan);
-  const outputs = outputsFromGrades(grades, outputDir);
+  checkReports(outputDir, plan);
+  const outputs = actionOutputs(outputDir);
   writeGithubOutput(env, outputs);
-  return { outputDir, grades, outputs };
+  return { outputDir, outputs };
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
