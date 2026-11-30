@@ -1,7 +1,6 @@
-# Released Reporter v3.27.7, commit e942be1d2fe0ddf6f75d7186f2bf64fda6831294
-# (the site gate accepts trial-bound advisory contributions without a
-# placeholder evaluator, capability-report#191 for #176; includes v3.27.0).
+# Released Reporter v3.27.10, commit 7c7d65238db6f834540896773ac0afb61c0c7131
+# (cards show only what each evaluator declared, capability-report#207).
 # Wheel digest verified against the release asset and SHA256SUMS.
-livingproof-capability-report @ https://github.com/Living-Proof-Labs/livingproof-capability-report/releases/download/v3.27.7/livingproof_capability_report-3.27.7-py3-none-any.whl#sha256=c339aea0344c961457e403abe10f4cbc0ddd74d29c041feb60da68b87df64594
+livingproof-capability-report @ https://github.com/Living-Proof-Labs/livingproof-capability-report/releases/download/v3.27.10/livingproof_capability_report-3.27.10-py3-none-any.whl#sha256=6b58136ddad74e9a327f1723c101b3105c1420d0deffd1b1409095c1d5378b9d
 # Same immutable common-library dependency pinned by Reporter's release packaging.
 livingproof-common @ https://github.com/Living-Proof-Labs/livingproof-common/releases/download/v1.0.0/livingproof_common-1.0.0-py3-none-any.whl#sha256=8b7795748b54eeb89610f3716245f45db48ac0474465a5abbf974e7075c1476c
