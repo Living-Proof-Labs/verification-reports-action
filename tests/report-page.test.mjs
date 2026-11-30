@@ -55,9 +55,7 @@ test('the production pages job publishes the G1 report and not the fixture smoke
   const g1Inputs = production.slice(production.indexOf('runs-dir: artifacts/g1-smoke-report'));
   assert.match(g1Inputs, /restore-history: 'true'/);
   assert.match(g1Inputs, /restore-root: artifacts\/site\/reports/);
-  assert.match(g1Inputs, /publication-approval: config\/viewers\/publication.json/);
-  assert.match(g1Inputs, /trusted-viewers: config\/viewers\/evaluators.json/);
-  assert.match(g1Inputs, /evaluators: evaluators.yml/);
+  assert.doesNotMatch(g1Inputs, /publication-approval|trusted-viewers|evaluators:/);
   assert.doesNotMatch(g1Inputs, /restore-history: auto/);
   const pagesUpload = production.slice(production.indexOf('actions/upload-pages-artifact@'));
   const retention = pagesUpload.match(/retention-days:\s*(\d+)/);

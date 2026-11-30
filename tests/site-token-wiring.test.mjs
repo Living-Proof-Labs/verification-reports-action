@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // #92: the site action's github-token input defaults to the workflow's read-only token, and no
 // workflow step builds a reports section with a different one. The docs deploy (docs.yml) relies
-// on the default; its bytes are pinned in config/viewers/publication.json, so the default is
-// what carries the token to the viewer-release lookups on api.github.com.
+// on the default for its Pages history lookups.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';

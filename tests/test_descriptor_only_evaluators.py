@@ -52,6 +52,7 @@ CONTRACT = ("Living-Proof-Labs/livingproof-evaluator", "v1.13.0")
 CONTRACT_COMMIT = "109f25cbe83ad0f01f6f773737c10e7fb5092dec"
 EXAMPLE_LINE = "Living-Proof-Labs/example-trial-count@v0.1.0/livingproof-evaluator.json"
 HEALTH_ID = "livingproof-health"
+HEALTH_LINE = "Living-Proof-Labs/livingproof-evaluator-health@v1.4.1/livingproof-evaluator.json"
 EXAMPLE_ID = "example-trial-count"
 GENUINE_HEALTH_RESULT = FIXTURES / "health-real" / "result.json"
 MEDIA = RUN / "evidence" / "mcap"
@@ -75,8 +76,12 @@ def loader():
 
 
 def _evaluator_lines() -> list[str]:
-    """The Action's own list, read the way a caller's list is."""
-    return resolve_caller_evaluators("evaluators.yml", ROOT)["lines"]
+    """The Action's own list, read the way a caller's list is, plus Health as a caller's line.
+
+    #116 took Health out of the Action's own smoke list; these tests still use it as a real
+    advisory evaluator a caller lists.
+    """
+    return resolve_caller_evaluators("evaluators.yml", ROOT)["lines"] + [HEALTH_LINE]
 
 
 def _health(line: str) -> bool:
