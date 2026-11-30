@@ -1,0 +1,14 @@
+# SPDX-License-Identifier: Apache-2.0
+# Fixture definition whose only result is an advisory mock and that nobody grades (#152).
+format = "livingproof-verification-definition/0.1.0"
+id = "fixture-ungraded"
+procedure = "walk-hallway"
+scenario = "walk-hallway@0.1.0"
+
+[robot]
+repository = "Living-Proof-Labs/verification-reports-action"
+ref = "v0.0.0"
+configurations = ["stock"]
+
+[plan]
+trials = { count = 1 }

@@ -22,8 +22,8 @@ jsonschema-specifications==2025.9.1 \
     --hash=sha256:98802fee3a11ee76ecaca44429fda8a41bff98b00a0f2838151b113f210cc6fe \
     --hash=sha256:b540987f239e745613c7a9176f3edb72b832a4ac465cf02712288397832b5e8d
     # via jsonschema
-livingproof-capability-report @ https://github.com/Living-Proof-Labs/livingproof-capability-report/releases/download/v4.0.0/livingproof_capability_report-4.0.0-py3-none-any.whl#sha256=01bc63c29d8051f1bcd494a7c8e755bee76a93be4dc13f5a7699df82b5e807f4 \
-    --hash=sha256:01bc63c29d8051f1bcd494a7c8e755bee76a93be4dc13f5a7699df82b5e807f4
+livingproof-capability-report @ https://github.com/Living-Proof-Labs/livingproof-capability-report/releases/download/v4.0.11/livingproof_capability_report-4.0.11-py3-none-any.whl#sha256=83f615419e5c73d775aaf230a4ee7e187ec0ebfa2961186ad8134e1be555ddc8 \
+    --hash=sha256:83f615419e5c73d775aaf230a4ee7e187ec0ebfa2961186ad8134e1be555ddc8
     # via -r site/requirements.in
 livingproof-common @ https://github.com/Living-Proof-Labs/livingproof-common/releases/download/v1.0.0/livingproof_common-1.0.0-py3-none-any.whl#sha256=8b7795748b54eeb89610f3716245f45db48ac0474465a5abbf974e7075c1476c \
     --hash=sha256:8b7795748b54eeb89610f3716245f45db48ac0474465a5abbf974e7075c1476c
