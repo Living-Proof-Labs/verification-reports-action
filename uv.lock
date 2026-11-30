@@ -126,6 +126,11 @@ wheels = [
 ]
 
 [[package]]
+name = "livingproof-evaluator"
+version = "0.0.0"
+source = { git = "https://github.com/Living-Proof-Labs/livingproof-evaluator?tag=v1.16.0#e9535fee1060b849de73cdc2767edcced09addbb" }
+
+[[package]]
 name = "markdown"
 version = "3.11.3"
 source = { registry = "https://pypi.org/simple" }
@@ -616,6 +621,7 @@ source = { virtual = "." }
 dev = [
     { name = "livingproof-capability-report" },
     { name = "livingproof-common" },
+    { name = "livingproof-evaluator" },
     { name = "pytest" },
     { name = "pytest-timeout" },
     { name = "ruff" },
@@ -630,6 +636,7 @@ docs = [
 dev = [
     { name = "livingproof-capability-report", url = "https://github.com/Living-Proof-Labs/livingproof-capability-report/releases/download/v4.0.0/livingproof_capability_report-4.0.0-py3-none-any.whl" },
     { name = "livingproof-common", url = "https://github.com/Living-Proof-Labs/livingproof-common/releases/download/v1.0.0/livingproof_common-1.0.0-py3-none-any.whl" },
+    { name = "livingproof-evaluator", git = "https://github.com/Living-Proof-Labs/livingproof-evaluator?tag=v1.16.0" },
     { name = "pytest", specifier = ">=8.3.4" },
     { name = "pytest-timeout", specifier = ">=2.3.1" },
     { name = "ruff", specifier = ">=0.8.4" },
