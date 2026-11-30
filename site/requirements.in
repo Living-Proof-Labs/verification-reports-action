@@ -1,6 +1,6 @@
-# Released Reporter v4.0.0, commit 914c199304fd0cd1e4cb0b22cd623ff41f733442
-# (shows each run's recorded ref; site --git-dir removed, capability-report#215).
+# Released Reporter v4.0.11, commit c7c9f350bcd74376aab97d8e1a74a4466114a3dd
+# (renders ungraded bundles: capability-report PR 259 and PR 262).
 # Wheel digest verified against the release asset and SHA256SUMS.
-livingproof-capability-report @ https://github.com/Living-Proof-Labs/livingproof-capability-report/releases/download/v4.0.0/livingproof_capability_report-4.0.0-py3-none-any.whl#sha256=01bc63c29d8051f1bcd494a7c8e755bee76a93be4dc13f5a7699df82b5e807f4
+livingproof-capability-report @ https://github.com/Living-Proof-Labs/livingproof-capability-report/releases/download/v4.0.11/livingproof_capability_report-4.0.11-py3-none-any.whl#sha256=83f615419e5c73d775aaf230a4ee7e187ec0ebfa2961186ad8134e1be555ddc8
 # Same immutable common-library dependency pinned by Reporter's release packaging.
 livingproof-common @ https://github.com/Living-Proof-Labs/livingproof-common/releases/download/v1.0.0/livingproof_common-1.0.0-py3-none-any.whl#sha256=8b7795748b54eeb89610f3716245f45db48ac0474465a5abbf974e7075c1476c
