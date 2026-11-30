@@ -3,17 +3,17 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync, renameSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { ReportError, assertConfigurationSlug } from './definitions.mjs';
-import { REPORT_FILES, buildRunRecord, readSummaries, writeConfiguration } from './report.mjs';
+import {
+  REPORT_FILES,
+  buildRunRecord,
+  readSummaries,
+  reporterCommand,
+  writeConfiguration,
+} from './report.mjs';
 
 export function expectedConfigurationDir(root, id, configuration) {
   return path.join(root, 'tests/fixtures/robot/expected', id, configuration);
-}
-
-function reporterCommand() {
-  const venv = fileURLToPath(new URL('../.venv/bin/livingproof-capability-report', import.meta.url));
-  return existsSync(venv) ? venv : 'livingproof-capability-report';
 }
 
 function render(args, where) {

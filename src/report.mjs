@@ -176,48 +176,87 @@ export function withReportInputs(text, inputs) {
 }
 
 
-function pythonHasPinnedReporter(bin) {
-  try {
-    execFileSync(bin, ['-c', 'import livingproof_capability_report.pinned_inputs'], { stdio: 'pipe' });
-    return true;
-  } catch {
-    return false;
-  }
+/** The pinned reporter's command: the repository's dev install when present, else PATH. */
+export function reporterCommand() {
+  const venv = fileURLToPath(new URL('../.venv/bin/livingproof-capability-report', import.meta.url));
+  return existsSync(venv) ? venv : 'livingproof-capability-report';
 }
 
-function pinnedReporterPython() {
-  const candidates = [];
-  if (process.env.LIVINGPROOF_PYTHON) candidates.push(process.env.LIVINGPROOF_PYTHON);
-  const venv = fileURLToPath(new URL('../.venv/bin/python', import.meta.url));
-  if (existsSync(venv)) candidates.push(venv);
-  candidates.push('python3', 'python');
-  const tried = new Set();
-  for (const bin of candidates) {
-    if (tried.has(bin)) continue;
-    tried.add(bin);
-    if (pythonHasPinnedReporter(bin)) return bin;
+/**
+ * The command that re-renders report.html. With an image, the lock's reporter image runs
+ * it (the reporter that drew report.json); without one, the Action's reporter does, which
+ * is the reporter that drew a fixture run's report files.
+ */
+function pinnedInputsRender(directory, work, image) {
+  if (!image) {
+    return [
+      reporterCommand(),
+      [
+        'render',
+        path.join(directory, 'report.json'),
+        '--format',
+        'html',
+        '--pinned-inputs',
+        path.join(work, 'pins.json'),
+        '-o',
+        path.join(work, 'report.html'),
+      ],
+    ];
   }
-  throw new Error(
-    'pinned reporter is not installed. Install site/requirements.txt or the dev group so Python can import livingproof_capability_report.'
-  );
+  // Same shape as evaluators_run.py: the image's entrypoint is the reporter CLI; run it
+  // as this user so the collect job can read what it writes under /out.
+  const uid = typeof process.getuid === 'function' ? process.getuid() : 0;
+  const gid = typeof process.getgid === 'function' ? process.getgid() : 0;
+  return [
+    'docker',
+    [
+      'run',
+      '--rm',
+      '--user',
+      `${uid}:${gid}`,
+      '-w',
+      '/out',
+      '-v',
+      `${path.resolve(directory)}:/report:ro`,
+      '-v',
+      `${path.resolve(work)}:/out`,
+      image,
+      'render',
+      '/report/report.json',
+      '--format',
+      'html',
+      '--pinned-inputs',
+      '/out/pins.json',
+      '-o',
+      '/out/report.html',
+    ],
+  ];
 }
 
-function stampHtmlWithReporter(htmlFile, inputs) {
-  const script = fileURLToPath(new URL('./stamp_pinned_inputs_html.py', import.meta.url));
+/** Re-render report.html from the stored report.json with the reporter's Pinned inputs. */
+function renderHtmlWithPins(directory, inputs, image) {
   const work = mkdtempSync(path.join(tmpdir(), 'vra-pins-'));
-  const pinsFile = path.join(work, 'pins.json');
-  writeFileSync(pinsFile, JSON.stringify(inputs));
+  const output = path.join(work, 'report.html');
+  writeFileSync(path.join(work, 'pins.json'), JSON.stringify(inputs));
+  const [command, args] = pinnedInputsRender(directory, work, image);
   try {
-    execFileSync(pinnedReporterPython(), [script, htmlFile, pinsFile], { stdio: 'pipe', encoding: 'utf8' });
+    execFileSync(command, args, { stdio: 'pipe', encoding: 'utf8' });
+    writeFileSync(path.join(directory, 'report.html'), readFileSync(output));
   } catch (error) {
     const detail = `${error.stderr || error.stdout || error.message}`.trim();
-    throw new Error(`pinned reporter failed to stamp report.html. ${detail}`);
+    const who = image ? `the lock's reporter image ${image}` : 'the pinned reporter';
+    throw new Error(`${who} could not render report.html with Pinned inputs. ${detail}`);
   } finally {
     rmSync(work, { recursive: true, force: true });
   }
 }
 
-export function stampReportInputs(directory, inputs) {
+/**
+ * Stamp the resolved pins into report.json, report.md and report.txt, and re-render
+ * report.html with Pinned inputs. In a real run, pass the lock's reporter image as
+ * reporterImage so the page comes from the reporter that drew report.json.
+ */
+export function stampReportInputs(directory, inputs, { reporterImage } = {}) {
   if (!Array.isArray(inputs)) return;
   const reportPath = path.join(directory, 'report.json');
   writeFileSync(reportPath, withReportInputs(readFileSync(reportPath, 'utf8'), inputs), 'utf8');
@@ -226,7 +265,7 @@ export function stampReportInputs(directory, inputs) {
   writeFileSync(markdownFile, spliceMarked(readFileSync(markdownFile, 'utf8'), markdown), 'utf8');
   const textFile = path.join(directory, 'report.txt');
   writeFileSync(textFile, splicePlain(readFileSync(textFile, 'utf8'), markdown), 'utf8');
-  stampHtmlWithReporter(path.join(directory, 'report.html'), inputs);
+  if (inputs.length > 0) renderHtmlWithPins(directory, inputs, reporterImage);
 }
 
 export function listFiles(directory) {

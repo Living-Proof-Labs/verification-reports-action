@@ -2,6 +2,7 @@
 import { existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { ReportError, assertConfigurationSlug, sha256 } from './definitions.mjs';
+import { lockReporterImage } from './provenance.mjs';
 import {
   assertChecksums,
   buildRunRecord,
@@ -168,7 +169,9 @@ export function assembleVerifierDefinition(item, downloadRoot, outputDir, env, v
       env,
       version,
     });
-    stampReportInputs(directory, record.inputs);
+    // report.json came from the lock's reporter image, so the page is re-rendered by it too.
+    const reporterImage = record.inputs.length > 0 ? lockReporterImage(record.inputs) : undefined;
+    stampReportInputs(directory, record.inputs, { reporterImage });
     writeFileSync(path.join(directory, 'run.json'), `${JSON.stringify(record, null, 2)}\n`, 'utf8');
     writeChecksums(directory);
     assertChecksums(directory);

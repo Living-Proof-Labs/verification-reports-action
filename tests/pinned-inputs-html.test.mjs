@@ -12,6 +12,7 @@ import { reportFiles } from './report-files.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const PYTHON = path.join(ROOT, '.venv/bin/python');
+const REPORTER = path.join(ROOT, '.venv/bin/livingproof-capability-report');
 const REPORT_MJS = path.join(ROOT, 'src/report.mjs');
 
 const FOUR = [
@@ -27,17 +28,27 @@ const HOSTILE = [
   { name: '</section><section id="pinned-inputs">', status: 'weird<' },
 ];
 
+// The section the reporter's own command draws for these pins on the same report.json.
 function reporterSection(inputs) {
-  return execFileSync(
-    PYTHON,
-    [
-      '-c',
-      'from livingproof_capability_report.pinned_inputs import section\n'
-        + 'import json, sys\n'
-        + 'sys.stdout.write(section(json.load(sys.stdin)))',
-    ],
-    { input: JSON.stringify(inputs), encoding: 'utf8' },
-  );
+  const directory = mkdtempSync(path.join(tmpdir(), 'vra-pins-cli-'));
+  try {
+    const reportJson = path.join(directory, 'report.json');
+    writeFileSync(
+      reportJson,
+      report.withReportInputs(
+        reportFiles({ capability: 'walk', system: { id: 'robot' }, grade: 'PASS' })['report.json'],
+        inputs
+      )
+    );
+    writeFileSync(path.join(directory, 'pins.json'), JSON.stringify(inputs));
+    const output = path.join(directory, 'report.html');
+    execFileSync(REPORTER, [
+      'render', reportJson, '--format', 'html', '--pinned-inputs', path.join(directory, 'pins.json'), '-o', output,
+    ]);
+    return extractSection(readFileSync(output, 'utf8'));
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
 }
 
 function extractSection(html) {
@@ -76,7 +87,7 @@ function stampOn(html, inputs) {
   }
 }
 
-test('the stamped HTML section is byte-identical to the reporter section for a given pin list', () => {
+test('the HTML section is byte-identical to the reporter\'s render --pinned-inputs section', () => {
   const html = stampedHtml(FOUR);
   const section = extractSection(html);
   assert.equal(section, reporterSection(FOUR));
@@ -103,7 +114,7 @@ test('hostile pin text in the stamped page matches the reporter and cannot close
   const section = extractSection(html);
   assert.equal(section, reporterSection(HOSTILE));
   assert.equal(html.includes('<script>alert(1)</script>'), false);
-  assert.equal(html.includes('never read'), false);
+  assert.equal(section.includes('never read'), false);
   assert.equal(html.split('<section id="pinned-inputs">').length - 1, 1);
 });
 
@@ -113,16 +124,4 @@ test('the JavaScript Pinned inputs HTML renderer is gone', () => {
   assert.equal(source.includes('pinnedInputsHtml'), false);
   assert.equal(source.includes('spliceHtml'), false);
   assert.equal(existsSync(PYTHON), true);
-});
-
-test('stampReportInputs skips a Python that does not have the reporter', () => {
-  const previous = process.env.LIVINGPROOF_PYTHON;
-  process.env.LIVINGPROOF_PYTHON = '/usr/bin/python3';
-  try {
-    const html = stampedHtml(FOUR);
-    assert.equal(extractSection(html), reporterSection(FOUR));
-  } finally {
-    if (previous === undefined) delete process.env.LIVINGPROOF_PYTHON;
-    else process.env.LIVINGPROOF_PYTHON = previous;
-  }
 });
