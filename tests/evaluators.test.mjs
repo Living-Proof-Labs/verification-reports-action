@@ -242,22 +242,22 @@ test('removing the Scenario line removes it from what both trial workflows are g
   }
 });
 
-test('pins name capability-verifier v4.2.1 and the reporter v4.0.0', () => {
+test('pins name capability-verifier v4.2.13 and the reporter v4.0.0', () => {
   const report = readFileSync(new URL('../.github/workflows/report.yml', import.meta.url), 'utf8');
   const verify = readFileSync(new URL('../.github/workflows/verify.yml', import.meta.url), 'utf8');
   const lock = JSON.parse(readFileSync(new URL('./smoke/g1/unitree-g1-stock-mujoco-hallway.lock.json', import.meta.url), 'utf8'));
-  const sha = '68b6c56e96e6c1d6a91b1e3fa06da69e650d482a';
+  const sha = 'a9fcc5f6ad87d6ad24fa6a844be6a0ac9bd540a7';
   assert.equal(VERIFIER_WORKFLOW_SHA, sha);
-  assert.equal(VERIFIER_WORKFLOW_TAG, 'v4.2.1');
+  assert.equal(VERIFIER_WORKFLOW_TAG, 'v4.2.13');
   assert.equal(VERIFIER_API_SHA, sha);
-  assert.equal(VERIFIER_API_TAG, 'v4.2.1');
-  assert.match(report, new RegExp(`walk-hallway\\.yml@${sha} # v4\\.2\\.1`));
-  assert.match(report, new RegExp(`scenario\\.yml@${sha} # v4\\.2\\.1`));
-  assert.match(report, new RegExp(`ref: ${VERIFIER_API_SHA} # v4\\.2\\.1`));
-  assert.match(verify, new RegExp(`ref: ${VERIFIER_API_SHA} # v4\\.2\\.1`));
+  assert.equal(VERIFIER_API_TAG, 'v4.2.13');
+  assert.match(report, new RegExp(`walk-hallway\\.yml@${sha} # v4\\.2\\.13`));
+  assert.match(report, new RegExp(`scenario\\.yml@${sha} # v4\\.2\\.13`));
+  assert.match(report, new RegExp(`ref: ${VERIFIER_API_SHA} # v4\\.2\\.13`));
+  assert.match(verify, new RegExp(`ref: ${VERIFIER_API_SHA} # v4\\.2\\.13`));
   assert.equal(lock.releases.reporter.tag, 'v4.0.0');
   assert.equal(lock.releases.reporter.commit, '914c199304fd0cd1e4cb0b22cd623ff41f733442');
-  assert.equal(lock.releases.verifier.tag, 'v4.2.1');
+  assert.equal(lock.releases.verifier.tag, 'v4.2.13');
 });
 
 test('the documented capability-verifier pin is the pin the workflows use', () => {

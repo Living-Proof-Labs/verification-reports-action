@@ -24,7 +24,7 @@ const RECORDS = [
   {
     name: 'capability-verifier',
     repository: 'Living-Proof-Labs/capability-verifier',
-    tag: 'v4.2.1',
+    tag: 'v4.2.13',
     commit: SHA,
     digest: `sha256:${'a'.repeat(64)}`,
     status: 'verified',

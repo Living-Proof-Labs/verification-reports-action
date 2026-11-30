@@ -45,8 +45,8 @@ export function githubApiUrl(api, parts, { query = null, label = 'GitHub API pat
 }
 
 /** capability-verifier release the report workflow calls. Plan refuses a tag that peels elsewhere. */
-export const VERIFIER_WORKFLOW_SHA = '68b6c56e96e6c1d6a91b1e3fa06da69e650d482a';
-export const VERIFIER_WORKFLOW_TAG = 'v4.2.1';
+export const VERIFIER_WORKFLOW_SHA = 'a9fcc5f6ad87d6ad24fa6a844be6a0ac9bd540a7';
+export const VERIFIER_WORKFLOW_TAG = 'v4.2.13';
 /**
  * capability-verifier checkout the collect job runs: the loader that validates
  * each declared descriptor against the pinned evaluator contract (v1.13.0 from
@@ -55,8 +55,8 @@ export const VERIFIER_WORKFLOW_TAG = 'v4.2.1';
  * run with no Scenario line gets no Scenario card. The trial workflows
  * (VERIFIER_WORKFLOW_SHA) and this checkout are the same release.
  */
-export const VERIFIER_API_SHA = '68b6c56e96e6c1d6a91b1e3fa06da69e650d482a';
-export const VERIFIER_API_TAG = 'v4.2.1';
+export const VERIFIER_API_SHA = 'a9fcc5f6ad87d6ad24fa6a844be6a0ac9bd540a7';
+export const VERIFIER_API_TAG = 'v4.2.13';
 export const VERIFIER_OWNER = 'Living-Proof-Labs/capability-verifier';
 
 /** This repository. Fixture reports are produced only when it calls its own workflow. */
