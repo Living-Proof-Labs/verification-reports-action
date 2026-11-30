@@ -871,7 +871,10 @@ def test_site_action_from_another_checkout_writes_the_reporter_assets(tmp_path: 
 def test_site_action_yml_runs_the_script_from_the_action_path():
     text = (ROOT / "site/action.yml").read_text(encoding="utf-8")
     assert "SITE_ACTION_PATH: ${{ github.action_path }}" in text
-    assert 'run: python3 "$SITE_ACTION_PATH/../src/site_action.py"' in text
+    assert (
+        'run: bash "$SITE_ACTION_PATH/../tools/in-capability-report-image.sh" '
+        '--python "$SITE_ACTION_PATH/../src/site_action.py"'
+    ) in text
     assert "github.workspace" not in text
 
 

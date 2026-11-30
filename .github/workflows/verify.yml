@@ -127,6 +127,8 @@ jobs:
       output-dir: artifacts/verification-report
       version: ${{ needs.version.outputs.semver-version }}
       evaluators: evaluators.yml
+      # An override: a released reporter other than the default (#118).
+      capability-report-release: '3.27.8'
   action-smoke-check:
     needs: [version, action-smoke]
     if: >-
@@ -176,6 +178,10 @@ jobs:
             test "$(jq -r .robot.commit "$dir/run.json")" = "$GITHUB_SHA"
             test "$(jq -r .version "$dir/run.json")" = "$VERSION"
             test "$(jq -r .robot.commit "$dir/run.json")" != "$(jq -r .declared_robot.commit "$dir/run.json")"
+            test "$(jq -r .capability_report_release "$dir/run.json")" = "3.27.8"
+            for name in report.md report.txt report.html; do
+              grep -F 'livingproof-capability-report 3.27.8: installed' "$dir/$name"
+            done
             test -f "$dir/evidence/observation.json"
             if [ "$kind" = media ]; then
               test -f "$dir/evidence/trial.mcap"
@@ -280,6 +286,11 @@ jobs:
           test "$(jq -r .declared_robot.ref "$dir/run.json")" = "$G1_REF"
           test "$(jq -r .declared_robot.commit "$dir/run.json")" = "$G1_COMMIT"
           test "$(jq -r .version "$dir/run.json")" = "$VERSION"
+          tested="$(node --input-type=module -e "import { TESTED } from './src/capability-report-image.mjs'; console.log(TESTED.version)")"
+          test "$(jq -r .capability_report_release "$dir/run.json")" = "$tested"
+          for name in report.md report.txt report.html; do
+            grep -F "livingproof-capability-report $tested: installed" "$dir/$name"
+          done
           manifest="$dir/evidence/manifest.json"
           test -f "$manifest"
           test "$(jq -r '.trials.results | length' "$manifest")" -ge 1
@@ -394,8 +405,12 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
         with:
           python-version: '3.12'
-      - name: Install hash-locked Reporter
-        run: bash tools/install-pinned-reporter.sh site/requirements.txt
+      - name: Resolve the reporter image
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          INPUT_CAPABILITY_REPORT_RELEASE="$(node --input-type=module -e "import { TESTED } from './src/capability-report-image.mjs'; console.log(TESTED.version)")" \
+            node src/capability-report-image.mjs
       - name: Assemble the advisory-off report
         env:
           INPUT_PLAN_PATH: artifacts/verification-plan/plan.json
@@ -483,7 +498,7 @@ jobs:
             exit 1
           fi
           python3 -c 'import pathlib, sys; t = pathlib.Path(sys.argv[1]).read_text(); assert t.index("fixture-scenario-stock/latest/") < t.index("fixture-hallway-stock/latest/")' "$INDEX_PATH"
-          python3 tools/site_fixture.py check "$REPORTS_DIR" --repository "$GITHUB_REPOSITORY"
+          bash tools/in-capability-report-image.sh --python tools/site_fixture.py check "$REPORTS_DIR" --repository "$GITHUB_REPOSITORY"
   verification-gate:
     name: Repository verification gate
     # always() so a failed or cancelled dependency still reports this check.

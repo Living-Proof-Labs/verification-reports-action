@@ -97,8 +97,8 @@ wheels = [
 
 [[package]]
 name = "livingproof-capability-report"
-version = "3.27.7"
-source = { url = "https://github.com/Living-Proof-Labs/livingproof-capability-report/releases/download/v3.27.7/livingproof_capability_report-3.27.7-py3-none-any.whl" }
+version = "3.27.10"
+source = { url = "https://github.com/Living-Proof-Labs/livingproof-capability-report/releases/download/v3.27.10/livingproof_capability_report-3.27.10-py3-none-any.whl" }
 dependencies = [
     { name = "click" },
     { name = "defusedxml" },
@@ -106,7 +106,7 @@ dependencies = [
     { name = "livingproof-common" },
 ]
 wheels = [
-    { url = "https://github.com/Living-Proof-Labs/livingproof-capability-report/releases/download/v3.27.7/livingproof_capability_report-3.27.7-py3-none-any.whl", hash = "sha256:c339aea0344c961457e403abe10f4cbc0ddd74d29c041feb60da68b87df64594" },
+    { url = "https://github.com/Living-Proof-Labs/livingproof-capability-report/releases/download/v3.27.10/livingproof_capability_report-3.27.10-py3-none-any.whl", hash = "sha256:6b58136ddad74e9a327f1723c101b3105c1420d0deffd1b1409095c1d5378b9d" },
 ]
 
 [package.metadata]
@@ -628,7 +628,7 @@ docs = [
 
 [package.metadata.requires-dev]
 dev = [
-    { name = "livingproof-capability-report", url = "https://github.com/Living-Proof-Labs/livingproof-capability-report/releases/download/v3.27.7/livingproof_capability_report-3.27.7-py3-none-any.whl" },
+    { name = "livingproof-capability-report", url = "https://github.com/Living-Proof-Labs/livingproof-capability-report/releases/download/v3.27.10/livingproof_capability_report-3.27.10-py3-none-any.whl" },
     { name = "livingproof-common", url = "https://github.com/Living-Proof-Labs/livingproof-common/releases/download/v1.0.0/livingproof_common-1.0.0-py3-none-any.whl" },
     { name = "pytest", specifier = ">=8.3.4" },
     { name = "pytest-timeout", specifier = ">=2.3.1" },

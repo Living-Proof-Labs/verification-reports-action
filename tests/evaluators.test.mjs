@@ -243,7 +243,7 @@ test('removing the Scenario line removes it from what both trial workflows are g
   }
 });
 
-test('pins name capability-verifier v4.2.1 and the reporter v3.27.7', () => {
+test('pins name capability-verifier v4.2.1 and the reporter v3.27.10', () => {
   const report = readFileSync(new URL('../.github/workflows/report.yml', import.meta.url), 'utf8');
   const verify = readFileSync(new URL('../.github/workflows/verify.yml', import.meta.url), 'utf8');
   const lock = JSON.parse(readFileSync(new URL('./smoke/g1/unitree-g1-stock-mujoco-hallway.lock.json', import.meta.url), 'utf8'));
@@ -256,8 +256,8 @@ test('pins name capability-verifier v4.2.1 and the reporter v3.27.7', () => {
   assert.match(report, new RegExp(`scenario\\.yml@${sha} # v4\\.2\\.1`));
   assert.match(report, new RegExp(`ref: ${VERIFIER_API_SHA} # v4\\.2\\.1`));
   assert.match(verify, new RegExp(`ref: ${VERIFIER_API_SHA} # v4\\.2\\.1`));
-  assert.equal(lock.releases.reporter.tag, 'v3.27.7');
-  assert.equal(lock.releases.reporter.commit, 'e942be1d2fe0ddf6f75d7186f2bf64fda6831294');
+  assert.equal(lock.releases.reporter.tag, 'v3.27.10');
+  assert.equal(lock.releases.reporter.commit, '7c7d65238db6f834540896773ac0afb61c0c7131');
   assert.equal(lock.releases.verifier.tag, 'v4.2.1');
 });
 
@@ -323,35 +323,27 @@ test('every verifier and reporter pin, the smoke lock and the release fixture na
   for (const file of ['tests/resolved-pins.test.mjs', 'tests/real-locks.test.mjs']) {
     assert.ok(read(file).includes(`fixtures/releases/${fixtureName}`), `${file} reads ${fixtureName}`);
   }
-  // capability-report: one version, one wheel digest and one commit everywhere.
-  const requirementsIn = read('site/requirements.in');
+  // capability-report: the tested image version is the dev wheel version, and the smoke lock's reporter.
+  const reporter = read('src/capability-report-image.mjs').match(/version: '(\d+\.\d+\.\d+)'/)?.[1];
+  assert.ok(reporter, 'src/capability-report-image.mjs names the tested Reporter version');
   const wheel = /releases\/download\/v(\d+\.\d+\.\d+)\/livingproof_capability_report-(\d+\.\d+\.\d+)-py3-none-any\.whl/g;
   const versions = (text) => [...text.matchAll(wheel)].flatMap((match) => [match[1], match[2]]);
-  const reporter = versions(requirementsIn)[0];
-  assert.ok(reporter, 'site/requirements.in pins a released Reporter wheel');
-  for (const file of ['site/requirements.in', 'site/requirements.txt', 'pyproject.toml', 'uv.lock']) {
+  for (const file of ['pyproject.toml', 'uv.lock']) {
     const found = versions(read(file));
     assert.ok(found.length > 0, `${file} pins the Reporter wheel`);
     assert.deepEqual([...new Set(found)], [reporter], `${file} names Reporter ${reporter} only`);
   }
   assert.match(read('pyproject.toml'), new RegExp(`"livingproof-capability-report==${reporter.replaceAll('.', '\\.')}"`));
   assert.match(read('uv.lock'), new RegExp(`name = "livingproof-capability-report"\\nversion = "${reporter.replaceAll('.', '\\.')}"`));
-  const digest = (text) => [...text.matchAll(/livingproof_capability_report-[\d.]+-py3-none-any\.whl(?:#sha256=|", hash = "sha256:)([0-9a-f]{64})/g)].map((match) => match[1]);
-  const digests = new Set([requirementsIn, read('site/requirements.txt'), read('uv.lock')].flatMap(digest));
-  assert.equal(digests.size, 1, `one Reporter wheel digest, found ${[...digests]}`);
   assert.equal(lock.releases.reporter.tag, `v${reporter}`);
-  const commit = requirementsIn.match(/^# Released Reporter v([\d.]+), commit ([0-9a-f]{40})$/m);
-  assert.ok(commit, 'site/requirements.in names the Reporter release commit');
-  assert.equal(commit[1], reporter);
-  assert.equal(lock.releases.reporter.commit, commit[2], 'the smoke lock reporter commit is the site pin commit');
 });
 
 test('the real G1 producer and site use the same Reporter release', () => {
   const lock = JSON.parse(readFileSync(new URL('../tests/smoke/g1/unitree-g1-stock-mujoco-hallway.lock.json', import.meta.url), 'utf8'));
   const definition = readFileSync(new URL('../tests/smoke/g1/unitree-g1-stock-mujoco-hallway.toml', import.meta.url), 'utf8');
-  const requirements = readFileSync(new URL('../site/requirements.in', import.meta.url), 'utf8');
-  const tag = requirements.match(/releases\/download\/(v\d+\.\d+\.\d+)\/livingproof_capability_report-/)?.[1];
-  assert.ok(tag, 'site must pin a released Reporter');
+  const tested = readFileSync(new URL('../src/capability-report-image.mjs', import.meta.url), 'utf8');
+  const tag = `v${tested.match(/version: '(\d+\.\d+\.\d+)'/)?.[1]}`;
+  assert.match(tag, /^v\d+\.\d+\.\d+$/, 'the site must run a released Reporter');
   assert.doesNotMatch(definition, /\[releases\.reporter\]/, 'a definition override needs explicit effective-pin coverage');
   assert.equal(lock.releases.reporter.tag, tag, 'the collect producer must not retain the legacy Source renderer');
 });

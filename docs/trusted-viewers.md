@@ -2,8 +2,8 @@
 
 Action stages the Health-owned release asset and unchanged report-bound JSON.
 Reporter owns exact native panel composition and validation. No new Action HTML
-renderer, iframe markup, insertion or removal is used. The Reporter release and its
-wheel SHA-256 are pinned once, in `pyproject.toml`, `site/requirements.*` and `uv.lock`.
+renderer, iframe markup, insertion or removal is used. The site step runs Reporter
+from the digest-pinned image `capability-report-release` names (`src/capability-report-image.mjs`).
 This local candidate is not production activation: source review and same-process
 production restoration wiring remain required.
 
