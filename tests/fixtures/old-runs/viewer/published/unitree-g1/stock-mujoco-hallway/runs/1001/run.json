@@ -4,9 +4,10 @@
     "repository": "Living-Proof-Labs/livingproof-unitree-g1",
     "commit": "d554c8243a12849dc7fe8acc1921bb3d4e5239a7",
     "configuration": "stock",
-    "url": "https://github.com/Living-Proof-Labs/livingproof-unitree-g1/tree/d554c8243a12849dc7fe8acc1921bb3d4e5239a7"
+    "url": "https://github.com/Living-Proof-Labs/livingproof-unitree-g1/tree/d554c8243a12849dc7fe8acc1921bb3d4e5239a7",
+    "software_version": "1.1.1"
   },
-  "variant": "unitree-g1-stock-mujoco-hallway",
+  "variant": "stock-mujoco-hallway",
   "verification": "unitree-g1-stock-mujoco-hallway",
   "procedure": "walk-hallway",
   "outcome": [
@@ -20,9 +21,9 @@
     }
   ],
   "run": {
-    "id": "46122371783",
-    "url": "https://github.com/Living-Proof-Labs/verification-reports-action/actions/runs/46122371783",
-    "created": "2026-11-28T07:48:59Z"
+    "id": "1001",
+    "url": "https://github.com/Living-Proof-Labs/verification-reports-action/actions/runs/1001",
+    "created": "2026-11-28T06:00:00Z"
   },
   "commit": {
     "sha": "d554c8243a12849dc7fe8acc1921bb3d4e5239a7",
@@ -170,6 +171,139 @@
         "digest": "passed",
         "attestation": "not-published"
       }
+    }
+  ],
+  "poster": {
+    "type": "ci",
+    "name": "CI"
+  },
+  "grading_inputs": [
+    {
+      "role": "thresholds",
+      "path": "thresholds.json",
+      "sha256": "b3df271329b1520e5f004a7629d547875b9ee8366279e71e6dbee8c1070250cf"
+    }
+  ],
+  "evidence": [
+    {
+      "label": "evidence ending",
+      "kind": "note",
+      "preserved": true,
+      "files": [
+        {
+          "path": "evidence/evidence-ending.json",
+          "sha256": "4130fd890b37d0bab0a4db10e27e57fa170e0183a927343b651b186301411894",
+          "bytes": 215
+        }
+      ]
+    },
+    {
+      "label": "manifest",
+      "kind": "note",
+      "preserved": true,
+      "files": [
+        {
+          "path": "evidence/manifest.json",
+          "sha256": "06971fed5ebe57970d7fa0104257a8b09d1293f8b382f717b1ae018d9321a7c3",
+          "bytes": 18518
+        }
+      ]
+    },
+    {
+      "label": "trial 01.binding",
+      "kind": "note",
+      "preserved": true,
+      "files": [
+        {
+          "path": "evidence/mcap/mcap/trial-01.binding.json",
+          "sha256": "58ccfc48ba07b28434ea2e0b450089c0ce676e241d32df064059b7a49e3ebfd6",
+          "bytes": 1466
+        }
+      ]
+    },
+    {
+      "label": "trial 01",
+      "kind": "mcap",
+      "preserved": true,
+      "files": [
+        {
+          "path": "evidence/mcap/mcap/trial-01.mcap",
+          "sha256": "7c32e85d5020a0c16ab70c6e8a551bc35ac7c8e1c9b9b3b3caf8442b38a3eca6",
+          "bytes": 199245
+        }
+      ]
+    },
+    {
+      "label": "trial 01.robot",
+      "kind": "mcap",
+      "preserved": true,
+      "files": [
+        {
+          "path": "evidence/mcap/mcap/trial-01.robot.mcap",
+          "sha256": "45abf69c4d5a61580c1f052ec1e1122c008fffd18254cfbb2b484306875c7b52",
+          "bytes": 314
+        }
+      ]
+    },
+    {
+      "label": "media",
+      "kind": "note",
+      "preserved": true,
+      "files": [
+        {
+          "path": "evidence/mcap/media.json",
+          "sha256": "bbf732aa39a4fad31e87dfeecebe7ce3b0425abc635b3946a34b7aa89a6509d8",
+          "bytes": 1024
+        }
+      ]
+    },
+    {
+      "label": "run manifest",
+      "kind": "note",
+      "preserved": true,
+      "files": [
+        {
+          "path": "evidence/run-manifest.json",
+          "sha256": "04d9c280f82ea5acff2b7923ffafbfb9c8d6a31b04ebf9bcc709fe7714a4c926",
+          "bytes": 1251
+        }
+      ]
+    },
+    {
+      "label": "trial 01",
+      "kind": "note",
+      "preserved": true,
+      "files": [
+        {
+          "path": "evidence/trials/trial-01.json",
+          "sha256": "16223272b2ddd3e13b4053e2b756a61b251c1c2ff2d858a6936efbefa4120a46",
+          "bytes": 25775
+        }
+      ]
+    },
+    {
+      "label": "verifier image",
+      "kind": "note",
+      "preserved": true,
+      "files": [
+        {
+          "path": "evidence/verifier-image.json",
+          "sha256": "26f79c8b4e0f56af7e1078a1f6a3d5b6db741218812907f4910bb80124e3660c",
+          "bytes": 709
+        }
+      ]
+    },
+    {
+      "label": "trial 01 fail",
+      "kind": "video",
+      "preserved": true,
+      "files": [
+        {
+          "path": "evidence/video/trial-01-fail.mp4",
+          "sha256": "fbe2f320810b5b0bc116a99b5e3edbf63f6d6a83a5d359c2eee0a6d98cb2c037",
+          "bytes": 609988
+        }
+      ]
     }
   ]
 }

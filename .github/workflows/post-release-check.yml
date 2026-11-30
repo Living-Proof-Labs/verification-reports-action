@@ -4,9 +4,6 @@
 # repository's Latest, the version is the semantic-release bump of the commits since the
 # previous tag, and the live manual is this release's build. Shared with the other repositories
 # through the organization .github repository by a released tag.
-#
-# This is its own workflow so that release.yml and docs.yml, whose bytes the publication
-# authority policy (config/viewers/publication.json) approves exactly, stay unchanged.
 name: Post-release check
 on:
   workflow_run:

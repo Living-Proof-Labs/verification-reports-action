@@ -883,7 +883,7 @@
           }
         ],
         "grading": "One run is one or more identical trials at the exact nominal pose. The default is 1. A grading policy turns completed trial outcomes into the run grade. ERROR is a test-system status reported on the job and on the trial. It is never a robot grade and is never counted as a robot fail. If no trial completes because of test-system errors, the run is not evaluated and the grade is INSUFFICIENT_EVIDENCE. A failed trial is not retried.",
-        "time_limit_explained": "27 s is twice the time the route takes at the commanded speed, plus 5 s (2 × 5.5 m ÷ 0.5 m/s + 5 s)."
+        "time_limit_explained": "27 s is twice the time the route takes at the commanded speed, plus 5 s (2 \u00d7 5.5 m \u00f7 0.5 m/s + 5 s)."
       },
       "world": {
         "id": "hallway-open",
@@ -921,7 +921,7 @@
         "time_limit": {
           "value": 27,
           "unit": "s",
-          "formula": "2 × route_length ÷ command_speed + 5 s"
+          "formula": "2 \u00d7 route_length \u00f7 command_speed + 5 s"
         },
         "trials": {
           "count": 1,
@@ -941,7 +941,7 @@
       "limits": {
         "lateral_limit": {
           "unit": "m",
-          "formula": "clear_width ÷ 2 − robot_width ÷ 2",
+          "formula": "clear_width \u00f7 2 \u2212 robot_width \u00f7 2",
           "inputs": {
             "clear_width": "world clear width",
             "robot_width": "robot profile dimensions.width"
@@ -951,7 +951,7 @@
         },
         "exit_segment": {
           "unit": "m",
-          "formula": "|y| ≤ clear_width ÷ 2",
+          "formula": "|y| \u2264 clear_width \u00f7 2",
           "inputs": {
             "clear_width": "world clear width"
           },
@@ -967,14 +967,14 @@
         },
         "fits_width": {
           "unit": "m",
-          "formula": "robot_width + 2 × wall_clearance ≤ clear_width",
+          "formula": "robot_width + 2 \u00d7 wall_clearance \u2264 clear_width",
           "inputs": {
             "robot_width": "robot profile dimensions.width",
             "wall_clearance": "parameters.wall_clearance for the robot class",
             "clear_width": "world clear width"
           },
           "text": "Checked before any trial: the robot fits when its width plus the wall clearance on each side (0.05 m for a humanoid, 0.10 m for a quadruped) is at most the clear width. A robot that does not fit is UNSUPPORTED, not run.",
-          "sentence": "{robot} fits: {robot_width} m + 2 × {wall_clearance} m ≤ {clear_width} m."
+          "sentence": "{robot} fits: {robot_width} m + 2 \u00d7 {wall_clearance} m \u2264 {clear_width} m."
         }
       }
     }
@@ -1095,24 +1095,172 @@
     }
   ],
   "evidence_links": {
+    "run": "https://github.com/Living-Proof-Labs/verification-reports-action/actions/runs/46122371783",
     "links": [
       {
-        "label": "MCAP, all 1 trials",
-        "url": "https://github.com/Living-Proof-Labs/verification-reports-action/actions/runs/46122371783/artifacts/15253798698",
-        "kind": "mcap",
-        "path": "evidence/mcap/mcap/trial-01.mcap"
+        "label": "evidence ending",
+        "kind": "note",
+        "path": "evidence/evidence-ending.json",
+        "expired": false
       },
       {
-        "label": "video",
-        "url": "https://github.com/Living-Proof-Labs/verification-reports-action/actions/runs/46122371783/artifacts/15253274869",
+        "label": "manifest",
+        "kind": "note",
+        "path": "evidence/manifest.json",
+        "expired": false
+      },
+      {
+        "label": "trial 01.binding",
+        "kind": "note",
+        "path": "evidence/mcap/mcap/trial-01.binding.json",
+        "expired": false
+      },
+      {
+        "label": "trial 01",
+        "kind": "mcap",
+        "path": "evidence/mcap/mcap/trial-01.mcap",
+        "expired": false
+      },
+      {
+        "label": "trial 01.robot",
+        "kind": "mcap",
+        "path": "evidence/mcap/mcap/trial-01.robot.mcap",
+        "expired": false
+      },
+      {
+        "label": "media",
+        "kind": "note",
+        "path": "evidence/mcap/media.json",
+        "expired": false
+      },
+      {
+        "label": "run manifest",
+        "kind": "note",
+        "path": "evidence/run-manifest.json",
+        "expired": false
+      },
+      {
+        "label": "trial 01",
+        "kind": "note",
+        "path": "evidence/trials/trial-01.json",
+        "expired": false
+      },
+      {
+        "label": "verifier image",
+        "kind": "note",
+        "path": "evidence/verifier-image.json",
+        "expired": false
+      },
+      {
+        "label": "trial 01 fail",
         "kind": "video",
-        "seed": 1,
-        "status": "FAIL",
-        "path": "evidence/video/trial-01-fail.mp4"
+        "path": "evidence/video/trial-01-fail.mp4",
+        "expired": false
       }
-    ],
-    "run": "https://github.com/Living-Proof-Labs/verification-reports-action/actions/runs/46122371783"
-  }
-,
-"inputs": [{"name":"capability-verifier","repository":"Living-Proof-Labs/capability-verifier","tag":"v2.14.0","commit":"bd6be5217b52b1348b4dc23613ee06d44bed9519","digest":"sha256:3f97c6910e27a98ba97dc114e8d537b2c1acdcd728696186428fa3e48ae3019c","workflow":"","status":"resolved","result":"resolved","attestation":"not-published","checks":{"release":"passed","commit":"resolved","digest":"passed","attestation":"not-published"}},{"name":"livingproof-sim-mujoco","repository":"Living-Proof-Labs/livingproof-sim-mujoco","tag":"v3.9.7","commit":"727d8706598e8ac706324ca87edd0973fdbb3485","digest":"sha256:7bc8013c7d225dca38d335c8c9c0d95548e092377c1af53e902aa3f4f3f6c083","workflow":"","status":"resolved","result":"resolved","attestation":"not-published","checks":{"release":"passed","commit":"resolved","digest":"resolved","attestation":"not-published"}},{"name":"robot-capability-specs","repository":"Living-Proof-Labs/robot-capability-specs","tag":"v2.3.0","commit":"57317e617014a6df97bb7fba9d92a890af8d42e5","digest":"sha256:af965dc3a6b3665e98a57b348812a2b9cc45f83351434fdedcbba4fc01027e7c","workflow":"","status":"resolved","result":"resolved","attestation":"not-published","checks":{"release":"passed","commit":"resolved","digest":"resolved","attestation":"not-published"}},{"name":"livingproof-worlds","repository":"Living-Proof-Labs/livingproof-worlds","tag":"v1.1.0","commit":"9b3e7119aa93a3370383227fb30bd39a9dd72b4b","digest":"sha256:d60bb8aa6a72c8403fb6674cc9d803962c1484bc3e163527988e8c57ccec775c","workflow":"","status":"resolved","result":"resolved","attestation":"not-published","checks":{"release":"passed","commit":"resolved","digest":"resolved","attestation":"not-published"}},{"name":"livingproof-evaluator-scenario","repository":"Living-Proof-Labs/livingproof-evaluator-scenario","tag":"v1.5.3","commit":"ca9d337a771269d07feec94c99f199bef7fca808","digest":"sha256:26939e0a0644cb997b9562f7c41cc20e0155b1a683325b025f123f94d51ad8fc","workflow":"","status":"resolved","result":"resolved","attestation":"not-published","checks":{"release":"passed","commit":"resolved","digest":"resolved","attestation":"not-published"}},{"name":"livingproof-capability-report","repository":"Living-Proof-Labs/livingproof-capability-report","tag":"v3.17.0","commit":"5d6aed964c0eea1094caeec24e797808b2d0c3fb","digest":"sha256:b07f7a5237a697a284f63d94a8d3b031b4756d0880d8e250b93e0ca1b23d8eba","workflow":"","status":"resolved","result":"resolved","attestation":"not-published","checks":{"release":"passed","commit":"resolved","digest":"passed","attestation":"not-published"}}]
+    ]
+  },
+  "inputs": [
+    {
+      "name": "capability-verifier",
+      "repository": "Living-Proof-Labs/capability-verifier",
+      "tag": "v2.14.0",
+      "commit": "bd6be5217b52b1348b4dc23613ee06d44bed9519",
+      "digest": "sha256:3f97c6910e27a98ba97dc114e8d537b2c1acdcd728696186428fa3e48ae3019c",
+      "workflow": "",
+      "status": "resolved",
+      "result": "resolved",
+      "attestation": "not-published",
+      "checks": {
+        "release": "passed",
+        "commit": "resolved",
+        "digest": "passed",
+        "attestation": "not-published"
+      }
+    },
+    {
+      "name": "livingproof-sim-mujoco",
+      "repository": "Living-Proof-Labs/livingproof-sim-mujoco",
+      "tag": "v3.9.7",
+      "commit": "727d8706598e8ac706324ca87edd0973fdbb3485",
+      "digest": "sha256:7bc8013c7d225dca38d335c8c9c0d95548e092377c1af53e902aa3f4f3f6c083",
+      "workflow": "",
+      "status": "resolved",
+      "result": "resolved",
+      "attestation": "not-published",
+      "checks": {
+        "release": "passed",
+        "commit": "resolved",
+        "digest": "resolved",
+        "attestation": "not-published"
+      }
+    },
+    {
+      "name": "robot-capability-specs",
+      "repository": "Living-Proof-Labs/robot-capability-specs",
+      "tag": "v2.3.0",
+      "commit": "57317e617014a6df97bb7fba9d92a890af8d42e5",
+      "digest": "sha256:af965dc3a6b3665e98a57b348812a2b9cc45f83351434fdedcbba4fc01027e7c",
+      "workflow": "",
+      "status": "resolved",
+      "result": "resolved",
+      "attestation": "not-published",
+      "checks": {
+        "release": "passed",
+        "commit": "resolved",
+        "digest": "resolved",
+        "attestation": "not-published"
+      }
+    },
+    {
+      "name": "livingproof-worlds",
+      "repository": "Living-Proof-Labs/livingproof-worlds",
+      "tag": "v1.1.0",
+      "commit": "9b3e7119aa93a3370383227fb30bd39a9dd72b4b",
+      "digest": "sha256:d60bb8aa6a72c8403fb6674cc9d803962c1484bc3e163527988e8c57ccec775c",
+      "workflow": "",
+      "status": "resolved",
+      "result": "resolved",
+      "attestation": "not-published",
+      "checks": {
+        "release": "passed",
+        "commit": "resolved",
+        "digest": "resolved",
+        "attestation": "not-published"
+      }
+    },
+    {
+      "name": "livingproof-evaluator-scenario",
+      "repository": "Living-Proof-Labs/livingproof-evaluator-scenario",
+      "tag": "v1.5.3",
+      "commit": "ca9d337a771269d07feec94c99f199bef7fca808",
+      "digest": "sha256:26939e0a0644cb997b9562f7c41cc20e0155b1a683325b025f123f94d51ad8fc",
+      "workflow": "",
+      "status": "resolved",
+      "result": "resolved",
+      "attestation": "not-published",
+      "checks": {
+        "release": "passed",
+        "commit": "resolved",
+        "digest": "resolved",
+        "attestation": "not-published"
+      }
+    },
+    {
+      "name": "livingproof-capability-report",
+      "repository": "Living-Proof-Labs/livingproof-capability-report",
+      "tag": "v3.17.0",
+      "commit": "5d6aed964c0eea1094caeec24e797808b2d0c3fb",
+      "digest": "sha256:b07f7a5237a697a284f63d94a8d3b031b4756d0880d8e250b93e0ca1b23d8eba",
+      "workflow": "",
+      "status": "resolved",
+      "result": "resolved",
+      "attestation": "not-published",
+      "checks": {
+        "release": "passed",
+        "commit": "resolved",
+        "digest": "passed",
+        "attestation": "not-published"
+      }
+    }
+  ]
 }

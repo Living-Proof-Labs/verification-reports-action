@@ -14,8 +14,7 @@ import { writePlan } from '../src/plan.mjs';
 const ROOT = new URL('..', import.meta.url);
 const SCENARIO_LINE = 'Living-Proof-Labs/livingproof-evaluator-scenario@v1.6.0/livingproof-evaluator.json';
 const LINE = 'Living-Proof-Labs/livingproof-evaluator-run@v1.9.2/livingproof-evaluator.json';
-const HEALTH_LINE = 'Living-Proof-Labs/livingproof-evaluator-health@v1.4.1/livingproof-evaluator.json';
-const LINES = [SCENARIO_LINE, LINE, HEALTH_LINE];
+const LINES = [SCENARIO_LINE, LINE];
 const FORBIDDEN = [
   'livingproof-evaluator-run',
   'livingproof_evaluator_run',
@@ -233,7 +232,7 @@ test('removing the Scenario line removes it from what both trial workflows are g
   const without = resolveCallerEvaluators(raw.replace(`- ${SCENARIO_LINE}\n`, ''), root);
   assert.equal(without.lines.includes(SCENARIO_LINE), false);
   assert.equal(without.input.includes('livingproof-evaluator-scenario'), false);
-  assert.deepEqual(without.lines, [LINE, HEALTH_LINE]);
+  assert.deepEqual(without.lines, [LINE]);
   const report = readFileSync(new URL('../.github/workflows/report.yml', import.meta.url), 'utf8');
   const walkBlock = report.slice(report.indexOf('\n  walk-hallway:\n'), report.indexOf('\n  scenario:\n'));
   const scenarioBlock = report.slice(report.indexOf('\n  scenario:\n'), report.indexOf('\n  collect:\n'));

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-"""Run declaration lines in the collect job and place the integrity lines.
+"""Run declaration lines in the collect job.
 
 The loader's exit code is not a branch. The branch is
 ``evaluators-provenance.json`` and each entry's ``outcome``. A missing,
@@ -95,21 +95,6 @@ def record_missing(bundle: dict, stderr: str, *, evaluator: str) -> str:
     reason = last_stderr_line(stderr)
     _attach_not_run(bundle, "failure", reason, evaluator=evaluator)
     return reason
-
-
-def write_integrity_file(report_dir: Path, bundle: dict) -> None:
-    from capability_verifier.collect import integrity_report_lines
-
-    lines = integrity_report_lines(bundle)
-    report_dir.mkdir(parents=True, exist_ok=True)
-    text = "\n".join(lines)
-    (report_dir / "integrity-lines.txt").write_text(text + "\n", encoding="utf-8")
-
-
-def place_lines(report_dir: Path) -> None:
-    from capability_verifier.collect import place_integrity_lines
-
-    place_integrity_lines(report_dir)
 
 
 def write_report_checksums(report_dir: Path, bundle: dict | None = None) -> None:
@@ -387,7 +372,7 @@ def artifact_dir(parent: Path, prefix: str, kind: str, configuration: str) -> Pa
 def record_apply_failure(
     bundle_path: Path, report_dir: Path, reason: str, *, evaluator: str
 ) -> None:
-    """NOT RUN on the original report, so collect still finds integrity-lines.txt."""
+    """Record NOT RUN in the bundle. The rendered report is left as it is."""
     try:
         bundle = json.loads(bundle_path.read_text(encoding="utf-8"))
     except (OSError, UnicodeError, json.JSONDecodeError):
@@ -399,8 +384,6 @@ def record_apply_failure(
     _attach_not_run(bundle, "failure", reason, evaluator=evaluator)
     bundle_path.parent.mkdir(parents=True, exist_ok=True)
     bundle_path.write_text(json.dumps(bundle, indent=2) + "\n", encoding="utf-8")
-    write_integrity_file(report_dir, bundle)
-    place_lines(report_dir)
     write_report_checksums(report_dir)
 
 
@@ -567,8 +550,6 @@ def apply_configuration(
             bundle = json.loads(bundle_path.read_text(encoding="utf-8"))
         image = reporter_image(provenance_records)
         render(image, bundle_path, report_dir, links)
-        write_integrity_file(report_dir, bundle)
-        place_lines(report_dir)
         write_report_checksums(report_dir, bundle)
         return failed
     except AssertionError:

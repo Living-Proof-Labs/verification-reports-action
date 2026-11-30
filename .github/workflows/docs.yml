@@ -251,9 +251,6 @@ jobs:
           reset-history: ${{ inputs.reset_history && 'true' || 'false' }}
           restore-root: artifacts/site/reports
           restore-history: 'true'
-          evaluators: evaluators.yml
-          trusted-viewers: config/viewers/evaluators.json
-          publication-approval: config/viewers/publication.json
           upload-artifact: 'false'
           site-url: https://docs.livingprooflabs.com/verification-reports-action/
       # Keep the existing fixture cleanup after the same-process restore/build.

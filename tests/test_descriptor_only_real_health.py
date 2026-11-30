@@ -4,7 +4,7 @@
 The shared collect harness returns the result the published Health v1.3.0 wrote for the
 recorded G1 replay (``fixtures/descriptor-only/health-real``) and stands in for Health's
 own refusal when it is given no media directory. These tests pin the details file, the
-SHA256SUMS line, the media wiring, and the placed Run Integrity line.
+SHA256SUMS line, and the media wiring.
 """
 
 from __future__ import annotations
@@ -86,16 +86,9 @@ def test_the_replay_is_identical_with_genuine_health_and_without_it(loader, tmp_
         == without["bundle"]["assessment"]["decisions"]
     )
 
-    lines = [
-        (r["report_dir"] / "integrity-lines.txt").read_text(encoding="utf-8")
-        for r in (with_health, without)
-    ]
-    assert lines == ["Run Integrity: can be trusted\n"] * 2
-    # place_lines copies those lines into the rendered reports; writing the
-    # file alone is not enough.
+    # The Action places no Run Integrity line into a rendered report (#135).
     for run in (with_health, without):
+        assert not (run["report_dir"] / "integrity-lines.txt").exists()
         for name in ("report.md", "report.txt", "report.html"):
             text = (run["report_dir"] / name).read_text(encoding="utf-8")
-            assert "Run Integrity: can be trusted" in text, (
-                f"{name} must contain the placed Run Integrity line, not only integrity-lines.txt"
-            )
+            assert "Run Integrity: can be trusted" not in text, name
