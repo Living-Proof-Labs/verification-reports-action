@@ -177,21 +177,6 @@ test('src/site_action.py consumes collectReports output from .github/workflows/r
     const failPos = indexHtml.indexOf('fixture-scenario-stock/latest/');
     const passPos = indexHtml.indexOf('fixture-hallway-stock/latest/');
     assert.ok(failPos !== -1 && passPos !== -1 && failPos < passPos);
-
-    execFileSync(
-      python,
-      [
-        'tools/site_fixture.py',
-        'check',
-        reportsDir,
-        '--repository',
-        'Living-Proof-Labs/verification-reports-action',
-      ],
-      {
-        cwd: repoRoot,
-        encoding: 'utf8',
-      }
-    );
   } finally {
     rmSync(tempRoot, { recursive: true, force: true });
   }

@@ -74,9 +74,6 @@ def _setup(
     monkeypatch.setattr(trusted_viewer, "validate_history", validate_history)
     monkeypatch.setattr(trusted_viewer, "render_fresh", render_fresh)
     monkeypatch.setattr(trusted_viewer, "validate_restored", validate_restored)
-    import livingproof_capability_report.site as reporter_site
-
-    monkeypatch.setattr(reporter_site, "check_reports_tree", lambda *a, **k: [])
     env = {
         "PATH": str(bin_dir),
         "INPUT_RUNS_DIR": str(tmp_path / "runs"),
