@@ -44,6 +44,48 @@ export function readSummaries(report, where) {
   });
 }
 
+// The caller checkout only holds the caller's tags, so a run of another repository gets none.
+function sameCaller(caller, tested) {
+  return String(caller).toLowerCase() === String(tested.repository).toLowerCase();
+}
+
+function commitRecord(server, tested, callerRoot) {
+  const record = { sha: tested.ref, url: `${server}/${tested.repository}/commit/${tested.ref}` };
+  const tag = releaseTag(tested.ref, callerRoot);
+  if (tag) record.tag = tag;
+  return record;
+}
+
+const RELEASE_TAG = /^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$/;
+
+/**
+ * The highest release tag (vX.Y.Z) whose peeled commit is `commit`, read from the
+ * caller checkout, or null. The reporter shows it as commit.tag (#118); its image has
+ * no git, so the site step no longer resolves tags itself.
+ */
+export function releaseTag(commit, gitDir) {
+  if (!gitDir || !/^[0-9a-f]{40}$/.test(commit ?? '')) return null;
+  const git = (...args) => {
+    try {
+      return execFileSync('git', ['-C', gitDir, ...args], {
+        encoding: 'utf8',
+        stdio: ['ignore', 'pipe', 'ignore'],
+      }).trim();
+    } catch {
+      return '';
+    }
+  };
+  const found = git('tag', '--list', '--points-at', commit)
+    .split('\n')
+    .filter((name) => RELEASE_TAG.test(name) && git('rev-parse', `refs/tags/${name}^{commit}`) === commit);
+  if (found.length === 0) return null;
+  const key = (name) => name.slice(1).split('.').map(Number);
+  return found.sort((a, b) => {
+    const [x, y] = [key(a), key(b)];
+    return x[0] - y[0] || x[1] - y[1] || x[2] - y[2];
+  }).at(-1);
+}
+
 export function buildRunRecord({ item, configuration, summary, env, version }) {
   const server = (env.GITHUB_SERVER_URL ?? 'https://github.com').replace(/\/$/, '');
   const tested = item.robot;
@@ -85,10 +127,7 @@ export function buildRunRecord({ item, configuration, summary, env, version }) {
       url: `${server}/${caller}/actions/runs/${runId}`,
       created: createdStamp(env),
     },
-    commit: {
-      sha: tested.ref,
-      url: `${server}/${tested.repository}/commit/${tested.ref}`,
-    },
+    commit: commitRecord(server, tested, sameCaller(caller, tested) ? env.INPUT_CALLER_ROOT : null),
     releases: withUrls,
     definition: item.path,
     version: version ?? '',
