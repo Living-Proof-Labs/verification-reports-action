@@ -1,0 +1,7 @@
+{
+  "capability": "walk-hallway",
+  "system": {
+    "id": "fixture-robot/stock",
+    "version": "0"
+  }
+}
