@@ -17,6 +17,8 @@ import { installFakeDocker } from './fake-docker.mjs';
 import { reportFiles } from './report-files.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
+const REPORTER = path.join(ROOT, '.venv/bin/livingproof-capability-report');
+const BUNDLE = path.join(ROOT, 'tests/fixtures/robot/expected/fixture-hallway/stock/bundle.json');
 const SHA = '0123456789abcdef0123456789abcdef01234567';
 const RECORDS = [
   {
@@ -50,7 +52,7 @@ function sums(directory, names) {
     .join('\n')}\n`;
 }
 
-function assembleWithLockImage(work) {
+function assembleWithLockImage(work, drawn) {
   cpSync(path.join(ROOT, 'src'), path.join(work, 'src'), { recursive: true });
   const bin = path.join(work, 'bin');
   mkdirSync(bin);
@@ -58,14 +60,16 @@ function assembleWithLockImage(work) {
   installFakeDocker(bin, log);
   refusingActionReporter(bin);
 
-  const files = reportFiles({
-    capability: 'walk',
-    grade: 'PASS',
-    system: { id: 'g1' },
-    k: 1,
-    n: 1,
-    required_passes: 1,
-  });
+  const files =
+    drawn ??
+    reportFiles({
+      capability: 'walk',
+      grade: 'PASS',
+      system: { id: 'g1' },
+      k: 1,
+      n: 1,
+      required_passes: 1,
+    });
   const artifact = path.join(work, 'downloaded/reports/vra-g1-capability-report-stock');
   mkdirSync(artifact, { recursive: true });
   const names = Object.keys(files).sort();
@@ -136,6 +140,74 @@ test('the re-rendered page, minus Pinned inputs and the raw report.json view, is
     assert.equal(before.includes('id="pinned-inputs"'), false);
     assert.notEqual(after, before);
     assert.equal(withoutPinsAndRawJson(after), withoutPinsAndRawJson(before));
+  } finally {
+    rmSync(work, { recursive: true, force: true });
+  }
+});
+
+// The verifier's own Run Integrity result, as capability-verifier stores it in the bundle.
+const RUN_INTEGRITY = {
+  format: 'livingproof-evaluator-result/1.2.0',
+  evaluator: { id: 'livingproof-run-integrity', kind: 'integrity', display_name: 'Run Integrity' },
+  timestamps: { started_at: '2099-01-01T00:00:00Z', completed_at: '2099-01-01T00:00:00Z' },
+  integrity: { run: { test_system_status: 'COMPLETED', success: true } },
+};
+// The line capability-verifier placed after the reporter drew the page (place_integrity_lines).
+// capability-verifier#320 and verification-reports-action#135 stop writing and placing it.
+const INTEGRITY_LINE = "<p class='stored-status integrity-status'>Run Integrity: can be trusted</p>";
+
+/** The reporter's own files for the fixture bundle carrying a Run Integrity result. */
+function drawnWithRunIntegrity(work) {
+  const scratch = path.join(work, 'drawn');
+  mkdirSync(scratch, { recursive: true });
+  const bundle = JSON.parse(readFileSync(BUNDLE, 'utf8'));
+  bundle.assessment.integrity_results = { 'livingproof-run-integrity': RUN_INTEGRITY };
+  const manifest = path.join(scratch, 'bundle.json');
+  writeFileSync(manifest, JSON.stringify(bundle));
+  const files = {};
+  for (const [format, name] of [
+    ['json', 'report.json'],
+    ['markdown', 'report.md'],
+    ['html', 'report.html'],
+  ]) {
+    execFileSync(REPORTER, ['render', manifest, '--format', format, '-o', path.join(scratch, name)]);
+    files[name] = readFileSync(path.join(scratch, name), 'utf8');
+  }
+  files['report.txt'] = execFileSync(REPORTER, ['render', path.join(scratch, 'report.json')], { encoding: 'utf8' });
+  return files;
+}
+
+test('a run with a Run Integrity result: no integrity line on either page, and the pages match', () => {
+  const work = mkdtempSync(path.join(tmpdir(), 'vra-lock-reporter-'));
+  try {
+    const drawn = drawnWithRunIntegrity(work);
+    assert.match(drawn['report.html'], /livingproof-run-integrity/, 'the reporter drew the Run Integrity card');
+    const { directory } = assembleWithLockImage(work, drawn);
+    const before = drawn['report.html'];
+    const after = readFileSync(path.join(directory, 'report.html'), 'utf8');
+    assert.equal(before.includes('integrity-status'), false);
+    assert.equal(after.includes('integrity-status'), false);
+    assert.match(after, /livingproof-run-integrity/);
+    assert.equal(withoutPinsAndRawJson(after), withoutPinsAndRawJson(before));
+  } finally {
+    rmSync(work, { recursive: true, force: true });
+  }
+});
+
+test("a page carrying the verifier's integrity line: the Action does not carry the line forward", () => {
+  const work = mkdtempSync(path.join(tmpdir(), 'vra-lock-reporter-'));
+  try {
+    const drawn = drawnWithRunIntegrity(work);
+    const clean = drawn['report.html'];
+    const verdict = /<p class='stored-status'>Stored overall status: [A-Z_]+<\/p>/;
+    assert.match(clean, verdict);
+    const carrying = clean.replace(verdict, (found) => `${found}${INTEGRITY_LINE}`);
+    assert.notEqual(carrying, clean);
+    const { directory } = assembleWithLockImage(work, { ...drawn, 'report.html': carrying });
+    const after = readFileSync(path.join(directory, 'report.html'), 'utf8');
+    assert.equal(after.includes('integrity-status'), false);
+    // With the verifier's line gone from the evaluated page too, the two pages are identical.
+    assert.equal(withoutPinsAndRawJson(after), withoutPinsAndRawJson(carrying.replace(INTEGRITY_LINE, '')));
   } finally {
     rmSync(work, { recursive: true, force: true });
   }
