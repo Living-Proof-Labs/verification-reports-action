@@ -184,7 +184,6 @@ jobs:
           ref: ${{ github.sha }}
           path: caller
           persist-credentials: false
-          fetch-tags: true
       - id: workflow-source
         env:
           JOB_JSON: ${{ toJson(job) }}
@@ -232,7 +231,6 @@ jobs:
           INPUT_DEFINITION: ${{ matrix.definition }}
           INPUT_OUTPUT_DIR: ${{ github.workspace }}/artifacts/fixture-out
           INPUT_VERSION: ${{ inputs.version }}
-          INPUT_CALLER_ROOT: ${{ github.workspace }}/caller
         run: node "${{ github.workspace }}/action/src/fixture-run.mjs"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
@@ -315,7 +313,6 @@ jobs:
           ref: ${{ github.sha }}
           path: caller
           persist-credentials: false
-          fetch-tags: true
       - id: workflow-source
         env:
           JOB_JSON: ${{ toJson(job) }}
@@ -435,7 +432,6 @@ jobs:
           INPUT_VERSION: ${{ inputs.version }}
           INPUT_FIXTURE_ROOT: ${{ github.workspace }}/downloaded/fixture
           INPUT_VERIFIER_ROOT: ${{ github.workspace }}/downloaded
-          INPUT_CALLER_ROOT: ${{ github.workspace }}/caller
         run: node "${{ github.workspace }}/action/src/collect.mjs"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
