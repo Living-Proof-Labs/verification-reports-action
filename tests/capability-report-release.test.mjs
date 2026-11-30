@@ -22,7 +22,7 @@ async function resolver() {
 }
 
 function inputDefault(text, file) {
-  const block = text.match(/\n {4,6}capability-report-release:\n((?: {6,8}.*\n)+)/);
+  const block = text.match(/\n {2,6}capability-report-release:\n((?: {4,8}.*\n)+)/);
   assert.ok(block, `${file} declares capability-report-release`);
   const value = block[1].match(/default: '([^']*)'/);
   assert.ok(value, `${file} gives capability-report-release a quoted default`);
