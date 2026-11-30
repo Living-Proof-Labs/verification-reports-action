@@ -30,6 +30,7 @@ nav:
   - Reports: docs/reports.md
   - Provenance: docs/provenance.md
   - Workflow and site: docs/workflow.md
+  - Mock evaluators: docs/mock-evaluators.md
   - Decisions:
     - Composite vs reusable workflow: docs/decisions/0001-composite-vs-reusable-workflow.md
   - Reference: reference.md

@@ -21,6 +21,15 @@ docs = [
   "zensical==0.0.73",
 ]
 
+[build-system]
+requires = ["hatchling==1.33.0"]
+build-backend = "hatchling.build"
+
+# A declaration line for one of this repository's mock evaluators makes the verifier
+# install this repository's root at that commit (#147). The wheel holds only the mocks.
+[tool.hatch.build.targets.wheel]
+packages = ["mock/livingproof_evaluator_mock"]
+
 [tool.uv]
 package = false
 
