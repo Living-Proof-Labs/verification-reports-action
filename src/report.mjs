@@ -93,12 +93,21 @@ export function buildRunRecord({ item, configuration, summary, env, version }) {
     definition: item.path,
     version: version ?? '',
     declared_robot: item.lock?.robot ?? {},
+    capability_report_release: env.CAPABILITY_REPORT_RELEASE ?? '',
     inputs: Array.isArray(item.provenance)
       ? item.provenance
       : item.execution === 'fixture'
         ? fixtureProvenance(item)
         : [],
   };
+}
+
+/** The pinned inputs the report shows: the run's pins, then the reporter version installed. */
+export function stampedInputs(runRecord) {
+  const inputs = Array.isArray(runRecord.inputs) ? runRecord.inputs : [];
+  const release = runRecord.capability_report_release;
+  if (!release) return inputs;
+  return [...inputs, { name: `livingproof-capability-report ${release}`, status: 'installed' }];
 }
 
 const STATUS_PHRASE = {
@@ -183,7 +192,7 @@ function pythonHasPinnedReporter(bin) {
   }
 }
 
-function pinnedReporterPython() {
+function localReporterPython() {
   const candidates = [];
   if (process.env.LIVINGPROOF_PYTHON) candidates.push(process.env.LIVINGPROOF_PYTHON);
   const venv = fileURLToPath(new URL('../.venv/bin/python', import.meta.url));
@@ -196,8 +205,19 @@ function pinnedReporterPython() {
     if (pythonHasPinnedReporter(bin)) return bin;
   }
   throw new Error(
-    'pinned reporter is not installed. Install site/requirements.txt or the dev group so Python can import livingproof_capability_report.'
+    'the reporter is not available. In the Action, src/capability-report-image.mjs resolves its image; locally, install the dev group so Python can import livingproof_capability_report.'
   );
+}
+
+/**
+ * The reporter's Python as [command, leading args]. In the Action this is python in
+ * the image capability-report-release resolved (#118); outside it, a local install.
+ */
+export function reporterPython(env = process.env) {
+  if (env.CAPABILITY_REPORT_IMAGE) {
+    return ['bash', [fileURLToPath(new URL('../tools/in-capability-report-image.sh', import.meta.url)), '--python']];
+  }
+  return [localReporterPython(), []];
 }
 
 function stampHtmlWithReporter(htmlFile, inputs) {
@@ -206,7 +226,8 @@ function stampHtmlWithReporter(htmlFile, inputs) {
   const pinsFile = path.join(work, 'pins.json');
   writeFileSync(pinsFile, JSON.stringify(inputs));
   try {
-    execFileSync(pinnedReporterPython(), [script, htmlFile, pinsFile], { stdio: 'pipe', encoding: 'utf8' });
+    const [command, leading] = reporterPython();
+    execFileSync(command, [...leading, script, htmlFile, pinsFile], { stdio: 'pipe', encoding: 'utf8' });
   } catch (error) {
     const detail = `${error.stderr || error.stdout || error.message}`.trim();
     throw new Error(`pinned reporter failed to stamp report.html. ${detail}`);
@@ -270,7 +291,7 @@ export function writeConfiguration(directory, { files, evidence, runRecord }) {
   for (const [name, contents] of Object.entries(files)) {
     writeFileSync(path.join(directory, name), contents, 'utf8');
   }
-  stampReportInputs(directory, runRecord.inputs);
+  stampReportInputs(directory, stampedInputs(runRecord));
   if (evidence) copyTree(evidence, path.join(directory, 'evidence'));
   writeFileSync(path.join(directory, 'run.json'), `${JSON.stringify(runRecord, null, 2)}\n`, 'utf8');
   writeChecksums(directory);

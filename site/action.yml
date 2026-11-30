@@ -106,6 +106,14 @@ inputs:
     description: GitHub token used for read-only Pages artifact lookup and download, and sent to api.github.com only on the viewer release lookups.
     required: false
     default: ${{ github.token }}
+  capability-report-release:
+    description: >-
+      Reporter package version, without a v, for example 3.27.10. The reporter
+      runs from ghcr.io/living-proof-labs/livingproof-capability-report:<version>,
+      pinned by the digest that release publishes. The default is the version
+      this Action release was tested with.
+    required: false
+    default: '3.27.7'
 outputs:
   reports-dir:
     description: Path to the generated static reports/ directory.
@@ -124,21 +132,12 @@ outputs:
 runs:
   using: composite
   steps:
-    - name: Set up Python 3.12
-      uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
-      with:
-        python-version: '3.12'
-    - name: Install hash-locked Reporter in an isolated environment
+    - name: Resolve the reporter image
       shell: bash
       env:
-        SITE_ACTION_PATH: ${{ github.action_path }}
-      run: |
-        runtime="$(mktemp -d "$RUNNER_TEMP/reports-site.XXXXXX")"
-        python3 -m venv "$runtime"
-        "$runtime/bin/python" -m pip install --require-hashes -r "$SITE_ACTION_PATH/requirements.txt"
-        "$runtime/bin/python" -m pip check
-        "$runtime/bin/livingproof-capability-report" --version
-        echo "$runtime/bin" >> "$GITHUB_PATH"
+        INPUT_CAPABILITY_REPORT_RELEASE: ${{ inputs.capability-report-release }}
+        GITHUB_TOKEN: ${{ inputs.github-token }}
+      run: node "${{ github.action_path }}/../src/capability-report-image.mjs"
     - name: Restore history and build reports section
       id: build
       shell: bash
@@ -162,7 +161,7 @@ runs:
         INPUT_ARTIFACT_NAME: ${{ inputs.artifact-name }}
         INPUT_GITHUB_TOKEN: ${{ inputs.github-token }}
         SITE_ACTION_PATH: ${{ github.action_path }}
-      run: python3 "$SITE_ACTION_PATH/../src/site_action.py"
+      run: bash "$SITE_ACTION_PATH/../tools/in-capability-report-image.sh" --python "$SITE_ACTION_PATH/../src/site_action.py"
     - name: Upload reports section artifact
       if: steps.build.outputs.should-upload-artifact == 'true'
       uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2

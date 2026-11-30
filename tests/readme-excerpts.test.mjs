@@ -25,7 +25,7 @@ test('README excerpts match verify.yml, evaluators.yml, and the G1 definition', 
   const readme = read('README.md');
   const verifyName = '.github/workflows/verify.yml';
   const verifyExcerpt = fencedExcerpt(readme, verifyName);
-  const verifyLines = read(verifyName).split('\n').slice(197, 219).join('\n') + '\n';
+  const verifyLines = read(verifyName).split('\n').slice(203, 225).join('\n') + '\n';
   assert.equal(verifyExcerpt, verifyLines);
 
   const evaluatorsName = 'evaluators.yml';

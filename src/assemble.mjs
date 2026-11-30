@@ -8,6 +8,7 @@ import {
   copyTreeContents,
   readSummaries,
   stampReportInputs,
+  stampedInputs,
   writeChecksums,
 } from './report.mjs';
 
@@ -168,7 +169,7 @@ export function assembleVerifierDefinition(item, downloadRoot, outputDir, env, v
       env,
       version,
     });
-    stampReportInputs(directory, record.inputs);
+    stampReportInputs(directory, stampedInputs(record));
     writeFileSync(path.join(directory, 'run.json'), `${JSON.stringify(record, null, 2)}\n`, 'utf8');
     writeChecksums(directory);
     assertChecksums(directory);

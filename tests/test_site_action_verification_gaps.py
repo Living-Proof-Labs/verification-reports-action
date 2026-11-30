@@ -313,7 +313,7 @@ def test_docs_yml_passes_its_reset_choice_and_site_url_to_the_site_action():
 # --- one reporter pin, in every file that names it ------------------------------------
 
 
-def test_the_reporter_pin_is_one_release_and_one_digest_in_every_file():
+def test_the_dev_reporter_wheel_is_the_tested_image_version():
     pyproject = (ROOT / "pyproject.toml").read_text(encoding="utf-8")
     pinned = re.search(r'"livingproof-capability-report==([0-9.]+)"', pyproject)
     assert pinned
@@ -323,20 +323,12 @@ def test_the_reporter_pin_is_one_release_and_one_digest_in_every_file():
         f"v{version}/livingproof_capability_report-{version}-py3-none-any.whl"
     )
     assert f'livingproof-capability-report = {{ url = "{wheel}" }}' in pyproject
-    digests = set()
-    for name in ("site/requirements.in", "site/requirements.txt"):
-        text = (ROOT / name).read_text(encoding="utf-8")
-        found = re.findall(re.escape(wheel) + r"#sha256=([0-9a-f]{64})", text)
-        assert len(found) == 1, name
-        digests.add(found[0])
-    assert re.search(
-        rf"--hash=sha256:({next(iter(digests))})\b",
-        (ROOT / "site/requirements.txt").read_text(encoding="utf-8"),
-    )
+    image_module = (ROOT / "src/capability-report-image.mjs").read_text(encoding="utf-8")
+    tested = re.search(r"version: '([0-9.]+)'", image_module)
+    assert tested and tested[1] == version
     lock = (ROOT / "uv.lock").read_text(encoding="utf-8")
-    assert f'{{ url = "{wheel}", hash = "sha256:{next(iter(digests))}" }}' in lock
+    assert re.search(rf'\{{ url = "{re.escape(wheel)}", hash = "sha256:[0-9a-f]{{64}}" \}}', lock)
     assert f'version = "{version}"\nsource = {{ url = "{wheel}" }}' in lock
-    assert len(digests) == 1
     assert not re.search(r"capability-report[^\n]*3\.1[0-9]\.", lock.replace(version, ""))
 
 
