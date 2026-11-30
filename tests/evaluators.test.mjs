@@ -243,7 +243,7 @@ test('removing the Scenario line removes it from what both trial workflows are g
   }
 });
 
-test('pins name capability-verifier v4.2.1 and the reporter v3.27.0', () => {
+test('pins name capability-verifier v4.2.1 and the reporter v3.27.7', () => {
   const report = readFileSync(new URL('../.github/workflows/report.yml', import.meta.url), 'utf8');
   const verify = readFileSync(new URL('../.github/workflows/verify.yml', import.meta.url), 'utf8');
   const lock = JSON.parse(readFileSync(new URL('./smoke/g1/unitree-g1-stock-mujoco-hallway.lock.json', import.meta.url), 'utf8'));
@@ -256,8 +256,8 @@ test('pins name capability-verifier v4.2.1 and the reporter v3.27.0', () => {
   assert.match(report, new RegExp(`scenario\\.yml@${sha} # v4\\.2\\.1`));
   assert.match(report, new RegExp(`ref: ${VERIFIER_API_SHA} # v4\\.2\\.1`));
   assert.match(verify, new RegExp(`ref: ${VERIFIER_API_SHA} # v4\\.2\\.1`));
-  assert.equal(lock.releases.reporter.tag, 'v3.27.0');
-  assert.equal(lock.releases.reporter.commit, '76b1a3ebe1aef3dff468ed620fb5032a9c25236e');
+  assert.equal(lock.releases.reporter.tag, 'v3.27.7');
+  assert.equal(lock.releases.reporter.commit, 'e942be1d2fe0ddf6f75d7186f2bf64fda6831294');
   assert.equal(lock.releases.verifier.tag, 'v4.2.1');
 });
 
