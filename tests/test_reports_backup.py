@@ -158,7 +158,12 @@ def test_restore_entry_point_recovers_live_history(api, monkeypatch, tmp_path):
     monkeypatch.setattr(restore, "_list_pages_artifacts", lambda *a, **k: ([], "none listed"))
     monkeypatch.setattr(restore, "live_history", lambda url: url + "reports/site.json")
     found = restore.restore(
-        tmp_path, REPO, current_run=11, token="test-token", site_url="https://site/"
+        tmp_path,
+        REPO,
+        current_run=11,
+        token="test-token",
+        site_url="https://site/",
+        retained_history=True,
     )
     assert found["id"] == 20
     assert (tmp_path / "site.json").is_file()

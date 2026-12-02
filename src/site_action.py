@@ -209,6 +209,7 @@ def run_site_action(
     if not repository:
         raise SiteError("GITHUB_REPOSITORY is required")
 
+    restored = None
     if should_restore:
         # History is only ever restored from the calling repository's own Pages deploys.
         branch = (env_map.get("INPUT_BRANCH") or "main").strip()
@@ -219,7 +220,7 @@ def run_site_action(
         pages_job = (env_map.get("INPUT_PAGES_JOB") or "").strip() or None
         api_url = (env_map.get("GITHUB_API_URL") or "https://api.github.com").strip()
 
-        reports_restore.restore(
+        restored = reports_restore.restore(
             restore_dir,
             repository,
             branch=branch,
@@ -230,6 +231,9 @@ def run_site_action(
             reset_history=reset_history,
             pages_artifact=pages_artifact,
             pages_job=pages_job,
+            retained_history=_parse_bool(
+                "retained-history", env_map.get("INPUT_RETAINED_HISTORY", "false")
+            ),
         )
 
     allow_replace = (env_map.get("GITHUB_RUN_ID") or "").strip() or None
@@ -274,6 +278,13 @@ def run_site_action(
         "should-upload-artifact": "true" if should_upload else "false",
         "artifact-name": artifact_name,
     }
+
+    if restored and restored.get("_history_baseline"):
+        import history_baseline
+
+        receipt = reports_dir.parent / "history-baseline.json"
+        history_baseline.write(receipt, restored["_history_baseline"])
+        outputs["history-baseline"] = str(receipt)
 
     github_output = env_map.get("GITHUB_OUTPUT")
     if github_output:

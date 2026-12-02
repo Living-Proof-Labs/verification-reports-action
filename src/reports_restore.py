@@ -703,6 +703,7 @@ def restore(
     pages_artifact: str | None = None,
     pages_job: str | None = None,
     deploy_workflow: str | None = None,
+    retained_history: bool = False,
 ) -> dict | None:
     """Restore earlier runs from the last deployed Pages artifact into `destination`."""
     destination.mkdir(parents=True, exist_ok=True)
@@ -733,7 +734,7 @@ def restore(
             current_run,
             _conclusion_of(repository, token, api, pages_job=pages_job),
             accept=accept,
-            allow_expired=True,
+            allow_expired=retained_history,
             pages_artifact=pages_artifact,
         )
         if artifact is None:
@@ -744,7 +745,7 @@ def restore(
         artifact = None
 
     if artifact is not None and artifact.get("expired"):
-        if token:
+        if token and retained_history:
             import reports_backup
 
             recovered = reports_backup.recover(
@@ -782,7 +783,7 @@ def restore(
             )
         published = live_history(effective_url)
         if published:
-            if token:
+            if token and retained_history:
                 import reports_backup
 
                 recovered = reports_backup.recover(

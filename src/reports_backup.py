@@ -360,4 +360,9 @@ def recover(
         if any(destination.iterdir()):
             raise restore.SiteError("Restore destination changed during recovery")
         staging.replace(destination)
-    return artifact
+    import history_baseline
+
+    return dict(
+        artifact,
+        _history_baseline=history_baseline.capture(repository, branch, run, artifact, observed),
+    )
