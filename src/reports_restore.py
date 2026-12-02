@@ -463,6 +463,7 @@ def deployed_pages_artifact(
     conclusion_of,
     *,
     accept=None,
+    allow_expired: bool = False,
     pages_artifact: str | None = None,
 ) -> dict | None:
     """Newest Pages artifact on `branch` whose Pages deploy job succeeded."""
@@ -479,7 +480,7 @@ def deployed_pages_artifact(
             continue
         if conclusion_of(run_id) != "success":
             continue
-        if artifact.get("expired"):
+        if artifact.get("expired") and not allow_expired:
             raise SiteError(
                 f"The last successfully deployed Pages artifact ({artifact['id']}, "
                 f"{artifact['created_at']}) has expired; restoring would drop the "
@@ -732,6 +733,7 @@ def restore(
             current_run,
             _conclusion_of(repository, token, api, pages_job=pages_job),
             accept=accept,
+            allow_expired=True,
             pages_artifact=pages_artifact,
         )
         if artifact is None:
@@ -740,6 +742,25 @@ def restore(
             )
     else:
         artifact = None
+
+    if artifact is not None and artifact.get("expired"):
+        if token:
+            import reports_backup
+
+            recovered = reports_backup.recover(
+                destination,
+                repository,
+                token,
+                api,
+                branch,
+                current_run,
+                pages_job,
+                deploy_workflow,
+                dry_run,
+            )
+            if recovered is not None:
+                return recovered
+        raise SiteError("Last deployed Pages artifact expired; no authenticated backup recovered")
 
     if artifact is None:
         effective_url = site_url
@@ -761,6 +782,22 @@ def restore(
             )
         published = live_history(effective_url)
         if published:
+            if token:
+                import reports_backup
+
+                recovered = reports_backup.recover(
+                    destination,
+                    repository,
+                    token,
+                    api,
+                    branch,
+                    current_run,
+                    pages_job,
+                    deploy_workflow,
+                    dry_run,
+                )
+                if recovered is not None:
+                    return recovered
             raise SiteError(
                 f"No earlier {PAGES_ARTIFACT} artifact on {branch} ({why_empty}), but "
                 f"{published} is live: the artifact probably expired. Refusing to publish "
