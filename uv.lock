@@ -127,8 +127,12 @@ wheels = [
 
 [[package]]
 name = "livingproof-evaluator"
-version = "0.0.0"
-source = { git = "https://github.com/Living-Proof-Labs/livingproof-evaluator?tag=v1.16.0#e9535fee1060b849de73cdc2767edcced09addbb" }
+version = "1.16.4"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/7f/68/2470a19643c491b630e7e2a704cdcaf6bef6ea5ebe23f43a7dc694c19800/livingproof_evaluator-1.16.4.tar.gz", hash = "sha256:734aaa5eeeec2d24004729ed55f9d09e0abeeb31994cf39e7f83b91dfa0f443f", size = 296886, upload-time = "2026-12-02T11:24:20.719Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/1b/7c/f4224a84f2d99ae3fe54843bbf6ca82d06cd314da9fa0f242d21fe56a6ac/livingproof_evaluator-1.16.4-py3-none-any.whl", hash = "sha256:a8f10951c320e1e97c9b41f1cf93c74558a01ea5d8e444f5f13cfa6d4190a17a", size = 45488, upload-time = "2026-12-02T11:24:19.634Z" },
+]
 
 [[package]]
 name = "markdown"
@@ -636,7 +640,7 @@ docs = [
 dev = [
     { name = "livingproof-capability-report", url = "https://github.com/Living-Proof-Labs/livingproof-capability-report/releases/download/v4.0.11/livingproof_capability_report-4.0.11-py3-none-any.whl" },
     { name = "livingproof-common", url = "https://github.com/Living-Proof-Labs/livingproof-common/releases/download/v1.0.0/livingproof_common-1.0.0-py3-none-any.whl" },
-    { name = "livingproof-evaluator", git = "https://github.com/Living-Proof-Labs/livingproof-evaluator?tag=v1.16.0" },
+    { name = "livingproof-evaluator", specifier = "==1.16.4" },
     { name = "pytest", specifier = ">=8.3.4" },
     { name = "pytest-timeout", specifier = ">=2.3.1" },
     { name = "ruff", specifier = ">=0.8.4" },
