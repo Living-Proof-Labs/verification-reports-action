@@ -487,6 +487,11 @@ def test_restore_security_and_failure_modes(tmp_path: Path, monkeypatch: pytest.
     pr_run = _workflow_run_payload(11, event="pull_request")
     assert not reports_restore._fetched_run_is_pages_deploy(pr_run, REPO_ID, "main")
 
+    # No authenticated retained backup exists in this fixture. Dedicated backup tests
+    # cover selection and recovery; these original cases retain their refusal behavior.
+    import reports_backup
+
+    monkeypatch.setattr(reports_backup, "recover", lambda *a: None)
     # 4. Expired newest deployed artifact raises SiteError unless reset_history=True.
     expired_list = [_artifact_entry(8, "main", 100, "2026-08-01T00:00:00Z", expired=True)]
 
