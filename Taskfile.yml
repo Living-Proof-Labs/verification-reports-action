@@ -27,3 +27,9 @@ tasks:
     cmds:
       - task: check
       - task: test
+  test:pypi:
+    desc: Render the existing advisory report with the locked PyPI consumer pair
+    cmds:
+      - mkdir -p artifacts
+      - uv run --isolated --locked --only-group pypi-consumer --no-python-downloads livingproof-capability-report render tests/fixtures/advisory-only/report.json --format html > artifacts/pypi-consumer-report.html
+      - grep -Fq stock-seed-01 artifacts/pypi-consumer-report.html

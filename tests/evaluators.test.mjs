@@ -335,7 +335,7 @@ test('every verifier and reporter pin, the smoke lock and the release fixture na
   }
   assert.match(read('pyproject.toml'), new RegExp(`"livingproof-capability-report==${reporter.replaceAll('.', '\\.')}"`));
   assert.match(read('uv.lock'), new RegExp(`name = "livingproof-capability-report"\\nversion = "${reporter.replaceAll('.', '\\.')}"`));
-  const digest = (text) => [...text.matchAll(/livingproof_capability_report-[\d.]+-py3-none-any\.whl(?:#sha256=|", hash = "sha256:)([0-9a-f]{64})/g)].map((match) => match[1]);
+  const digest = (text) => [...text.matchAll(/releases\/download\/v[\d.]+\/livingproof_capability_report-[\d.]+-py3-none-any\.whl(?:#sha256=|", hash = "sha256:)([0-9a-f]{64})/g)].map((match) => match[1]);
   const digests = new Set([requirementsIn, read('site/requirements.txt'), read('uv.lock')].flatMap(digest));
   assert.equal(digests.size, 1, `one Reporter wheel digest, found ${[...digests]}`);
   assert.equal(lock.releases.reporter.tag, `v${reporter}`);

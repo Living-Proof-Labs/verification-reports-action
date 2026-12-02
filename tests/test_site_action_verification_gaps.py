@@ -17,6 +17,7 @@ import json
 import re
 import stat
 import sys
+import tomllib
 from pathlib import Path
 
 import pytest
@@ -322,7 +323,12 @@ def test_the_reporter_pin_is_one_release_and_one_digest_in_every_file():
         "https://github.com/Living-Proof-Labs/livingproof-capability-report/releases/download/"
         f"v{version}/livingproof_capability_report-{version}-py3-none-any.whl"
     )
-    assert f'livingproof-capability-report = {{ url = "{wheel}" }}' in pyproject
+    project = tomllib.loads(pyproject)
+    assert f"livingproof-capability-report=={version}" in project["dependency-groups"]["dev"]
+    assert project["tool"]["uv"]["sources"]["livingproof-capability-report"] == {
+        "group": "dev",
+        "url": wheel,
+    }
     digests = set()
     for name in ("site/requirements.in", "site/requirements.txt"):
         text = (ROOT / name).read_text(encoding="utf-8")
