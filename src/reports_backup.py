@@ -2,15 +2,25 @@
 """Recover reports from a retained manual belonging to the last actual Pages deploy."""
 
 import hashlib
-import io
 import json
 import re
+import shutil
 import stat
-import tarfile
+import tempfile
+import urllib.error
+import urllib.parse
 import zipfile
-from pathlib import PurePosixPath
+from datetime import datetime
+from html.parser import HTMLParser
+from pathlib import Path, PurePosixPath
 
 import reports_restore as restore
+
+MAX_COMPRESSED = 64 * 1024**2
+MAX_EXPANDED = 128 * 1024**2
+MAX_DOCUMENT = 4 * 1024**2
+MAX_FILES = 10000
+CHUNK = 64 * 1024
 
 
 def _pages(repository, token, api, resource, key=None, **query):
@@ -37,12 +47,23 @@ def _pages(repository, token, api, resource, key=None, **query):
 def last_deployment(repository, token, api, branch, current_run, pages_job, deploy_workflow):
     """Bind the Pages success status to its actual job, attempt, SHA and repository."""
     repository_id = restore._repository_id(repository, token, api)
+    successes = []
     for deployment in _pages(repository, token, api, "deployments", environment="github-pages"):
         statuses = list(_pages(repository, token, api, f"deployments/{deployment['id']}/statuses"))
-        successful = [s for s in statuses if s.get("state") == "success"]
-        if not successful:
-            continue
-        status = successful[0]
+        for status in statuses:
+            if status.get("state") == "success":
+                try:
+                    timestamp = datetime.fromisoformat(status["created_at"].replace("Z", "+00:00"))
+                    if timestamp.tzinfo is None:
+                        raise ValueError("timezone missing")
+                except (KeyError, ValueError) as error:
+                    raise restore.SiteError("Pages success timestamp is not verifiable") from error
+                successes.append((timestamp, deployment, status))
+    if successes:
+        successes.sort(key=lambda item: item[0], reverse=True)
+        timestamp, deployment, status = successes[0]
+        if any(t == timestamp and d["id"] != deployment["id"] for t, d, _ in successes[1:]):
+            raise restore.SiteError("Ambiguous latest successful Pages deployment")
         match = re.fullmatch(
             rf"https://github\.com/{re.escape(repository)}/actions/runs/(\d+)/job/(\d+)",
             status.get("log_url", ""),
@@ -67,6 +88,12 @@ def last_deployment(repository, token, api, branch, current_run, pages_job, depl
             or job.get("run_attempt") != run.get("run_attempt")
         ):
             raise restore.SiteError("Last successful Pages deployment provenance does not match")
+        run = dict(
+            run,
+            _deployment_id=deployment["id"],
+            _success_id=status.get("id"),
+            _success_time=status["created_at"],
+        )
         return run, repository_id
     return None
 
@@ -85,7 +112,7 @@ def select(repository, token, api, branch, current_run, pages_job=None, deploy_w
         a
         for a in artifacts
         if a.get("name", "").endswith(f"-documentation-review-{run['run_attempt']}")
-        and not a.get("expired")
+        and a.get("expired") is False
     ]
     if len(candidates) != 1:
         raise restore.SiteError(
@@ -102,82 +129,182 @@ def select(repository, token, api, branch, current_run, pages_job=None, deploy_w
     return artifact, run
 
 
-def pages_layout(data, artifact, run, repository):
-    """Validate a complete manual ZIP before adapting its reports to the existing extractor."""
-    if "sha256:" + hashlib.sha256(data).hexdigest() != artifact["digest"]:
-        raise restore.SiteError("Retained documentation archive digest mismatch")
-    try:
-        with zipfile.ZipFile(io.BytesIO(data)) as archive:
-            entries = archive.infolist()
-            if (
-                len(entries) > restore.MAX_RESTORED_FILES
-                or sum(i.file_size for i in entries) > restore.MAX_RESTORED_BYTES
-            ):
-                raise restore.SiteError("Retained documentation archive exceeds size limits")
-            names = [i.filename for i in entries]
-            if len(names) != len(set(names)):
-                raise restore.SiteError("Duplicate retained documentation path")
-            for entry in entries:
-                path = PurePosixPath(entry.filename)
-                mode = entry.external_attr >> 16
-                if (
-                    path.is_absolute()
-                    or ".." in path.parts
-                    or "\\" in entry.filename
-                    or stat.S_ISLNK(mode)
-                    or (stat.S_IFMT(mode) not in (0, stat.S_IFREG, stat.S_IFDIR))
-                ):
-                    raise restore.SiteError("Unsafe retained documentation path")
-            build = json.loads(archive.read("build.json"))
-            if (
-                build.get("source_commit") != run["head_sha"]
-                or str(build.get("run_id")) != str(run["id"])
-                or str(build.get("run_attempt")) != str(run["run_attempt"])
-                or build.get("workflow_run")
-                != f"https://github.com/{repository}/actions/runs/{run['id']}"
-                or build.get("source_dirty") is not False
-            ):
-                raise restore.SiteError("Retained manual build identity mismatch")
-            marker = json.loads(archive.read("reports/site.json"))
-            manifests = [
-                n for n in names if re.fullmatch(r"reports/[^/]+/[^/]+/runs/[^/]+/run.json", n)
-            ]
-            if (
-                not manifests
-                or marker.get("runs") != len(manifests)
-                or "reports/index.html" not in names
-            ):
-                raise restore.SiteError("Retained archive is missing report history")
-            for name in manifests:
-                record = json.loads(archive.read(name))
-                parent = PurePosixPath(name).parent
-                if str(record.get("run", {}).get("id")) != parent.name:
-                    raise restore.SiteError("Historical run identity mismatch")
-                archive.read(str(parent / "index.html"))
-                sums = archive.read(str(parent / "SHA256SUMS")).decode()
-                for line in sums.splitlines():
-                    expected, relative = line.split(maxsplit=1)
-                    relative = relative.lstrip("*")
-                    path = PurePosixPath(relative)
-                    if path.is_absolute() or ".." in path.parts or "\\" in relative:
-                        raise restore.SiteError("Unsafe historical checksum path")
-                    if hashlib.sha256(archive.read(str(parent / path))).hexdigest() != expected:
-                        raise restore.SiteError("Historical file checksum mismatch")
-            tar_bytes = io.BytesIO()
-            with tarfile.open(fileobj=tar_bytes, mode="w") as tar:
-                for entry in entries:
-                    if entry.filename.startswith("reports/") and not entry.is_dir():
-                        contents = archive.read(entry)
-                        info = tarfile.TarInfo(entry.filename)
-                        info.size = len(contents)
-                        info.mode = 0o600
-                        tar.addfile(info, io.BytesIO(contents))
-    except (KeyError, ValueError, zipfile.BadZipFile, UnicodeError) as error:
-        raise restore.SiteError(f"Invalid retained report history: {error}") from error
-    output = io.BytesIO()
-    with zipfile.ZipFile(output, "w", zipfile.ZIP_DEFLATED) as archive:
-        archive.writestr("artifact.tar", tar_bytes.getvalue())
-    return output.getvalue()
+def download(url, token, destination, limit=MAX_COMPRESSED):
+    """Stream to bounded private storage; never materialize a complete response."""
+    current = url
+    home = restore._host(url)
+    for _ in range(restore._MAX_REDIRECTS + 1):
+        if urllib.parse.urlsplit(current).scheme != "https":
+            raise restore.SiteError("Retained archive download requires HTTPS")
+        try:
+            with restore._open_once(
+                current, token if restore._host(current) == home else None
+            ) as response:
+                length = response.headers.get("Content-Length")
+                if length is not None and (not length.isdigit() or int(length) > limit):
+                    raise restore.SiteError("Retained archive advertised size exceeds bound")
+                total = 0
+                digest = hashlib.sha256()
+                with destination.open("xb") as output:
+                    while True:
+                        block = response.read(min(CHUNK, limit - total + 1))
+                        if not block:
+                            break
+                        total += len(block)
+                        if total > limit:
+                            raise restore.SiteError("Retained archive streamed size exceeds bound")
+                        output.write(block)
+                        digest.update(block)
+                return digest.hexdigest()
+        except urllib.error.HTTPError as error:
+            try:
+                if error.code not in restore._REDIRECTS:
+                    raise restore.SiteError("Retained archive download failed") from error
+                current = restore._redirect_target(current, error)
+            finally:
+                error.close()
+    raise restore.SiteError("Too many retained archive redirects")
+
+
+def _public(url):
+    # Never send credentials or follow redirects when reading public evidence.
+    with restore._open_once(url, None) as response:
+        data = response.read(MAX_DOCUMENT + 1)
+        if len(data) > MAX_DOCUMENT:
+            raise restore.SiteError("Live history document exceeds bound")
+        return data
+
+
+def _safe_path(name):
+    path = PurePosixPath(name)
+    if path.is_absolute() or ".." in path.parts or "\\" in name or str(path) != name.rstrip("/"):
+        raise restore.SiteError("Unsafe retained documentation path")
+    return path
+
+
+class _Links(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.links = []
+
+    def handle_starttag(self, tag, attrs):
+        if tag == "a":
+            self.links.extend(value for key, value in attrs if key == "href" and value)
+
+
+def validate_and_stage(archive_path, run, repository, site_url, staging):
+    """Bind live indexes/checksums to all retained historical files, then stage."""
+    with zipfile.ZipFile(archive_path) as archive:
+        entries = archive.infolist()
+        names = [entry.filename for entry in entries if not entry.is_dir()]
+        if (
+            len(entries) > MAX_FILES
+            or sum(e.file_size for e in entries) > MAX_EXPANDED
+            or len(names) != len(set(names))
+        ):
+            raise restore.SiteError("Retained archive size or duplicate-path bound exceeded")
+        for entry in entries:
+            _safe_path(entry.filename)
+            if stat.S_IFMT(entry.external_attr >> 16) not in (0, stat.S_IFREG, stat.S_IFDIR):
+                raise restore.SiteError("Unsafe retained documentation entry")
+
+        def document(name):
+            if archive.getinfo(name).file_size > MAX_DOCUMENT:
+                raise restore.SiteError("Retained history document exceeds bound")
+            return archive.read(name)
+
+        build_bytes = document("build.json")
+        build = json.loads(build_bytes)
+        if (
+            build.get("source_commit") != run["head_sha"]
+            or str(build.get("run_id")) != str(run["id"])
+            or str(build.get("run_attempt")) != str(run["run_attempt"])
+            or build.get("workflow_run")
+            != f"https://github.com/{repository}/actions/runs/{run['id']}"
+            or build.get("source_dirty") is not False
+            or _public(site_url + "build.json") != build_bytes
+        ):
+            raise restore.SiteError("Live and retained manual identities do not match")
+        observed = {"build.json": hashlib.sha256(build_bytes).hexdigest()}
+        pending = ["reports/index.html"]
+        visited = set()
+        indexed_runs = set()
+        while pending:
+            name = pending.pop()
+            if name in visited:
+                continue
+            if len(visited) >= MAX_FILES:
+                raise restore.SiteError("Too many live history indexes")
+            visited.add(name)
+            public = _public(site_url + name)
+            if public != document(name):
+                raise restore.SiteError("Live index differs from retained history")
+            observed[name] = hashlib.sha256(public).hexdigest()
+            parser = _Links()
+            parser.feed(public.decode("utf-8"))
+            for link in parser.links:
+                url = urllib.parse.urldefrag(urllib.parse.urljoin(site_url + name, link))[0]
+                if not url.startswith(site_url + "reports/"):
+                    continue
+                relative = urllib.parse.unquote(url[len(site_url) :])
+                if "?" in relative:
+                    raise restore.SiteError("Ambiguous live history link")
+                if relative.endswith("/"):
+                    relative += "index.html"
+                _safe_path(relative)
+                if relative.endswith("/index.html"):
+                    pending.append(relative)
+                    if re.fullmatch(r"reports/[^/]+/[^/]+/runs/[^/]+/index.html", relative):
+                        indexed_runs.add(relative.removesuffix("/index.html"))
+        manifests = {
+            n.removesuffix("/run.json")
+            for n in names
+            if re.fullmatch(r"reports/[^/]+/[^/]+/runs/[^/]+/run.json", n)
+        }
+        marker_bytes = document("reports/site.json")
+        marker = json.loads(marker_bytes)
+        if (
+            not manifests
+            or indexed_runs != manifests
+            or marker.get("runs") != len(manifests)
+            or _public(site_url + "reports/site.json") != marker_bytes
+        ):
+            raise restore.SiteError("Retained archive is missing live-indexed history")
+        observed["reports/site.json"] = hashlib.sha256(marker_bytes).hexdigest()
+        for parent in manifests:
+            record = json.loads(document(parent + "/run.json"))
+            if str(record.get("run", {}).get("id")) != parent.rsplit("/", 1)[-1]:
+                raise restore.SiteError("Historical run identity mismatch")
+            sums_name = parent + "/SHA256SUMS"
+            sums = document(sums_name)
+            if _public(site_url + sums_name) != sums:
+                raise restore.SiteError("Live historical checksums differ")
+            observed[sums_name] = hashlib.sha256(sums).hexdigest()
+            checked = set()
+            for line in sums.decode().splitlines():
+                match = re.fullmatch(r"([0-9a-f]{64})  (.+)", line)
+                if not match:
+                    raise restore.SiteError("Malformed historical checksum record")
+                expected, relative = match.groups()
+                _safe_path(relative)
+                target = parent + "/" + relative
+                if target in checked or relative == "SHA256SUMS":
+                    raise restore.SiteError("Duplicate historical checksum record")
+                checked.add(target)
+                with archive.open(target) as source:
+                    digest = hashlib.file_digest(source, "sha256").hexdigest()
+                if digest != expected:
+                    raise restore.SiteError("Historical file checksum mismatch")
+            required = {n for n in names if n.startswith(parent + "/") and n != sums_name}
+            if not checked or checked != required:
+                raise restore.SiteError("Incomplete historical checksum coverage")
+        for name in names:
+            if name.startswith("reports/"):
+                target = staging / name[len("reports/") :]
+                target.parent.mkdir(parents=True, exist_ok=True)
+                with archive.open(name) as source, target.open("xb") as output:
+                    shutil.copyfileobj(source, output, CHUNK)
+        return observed
 
 
 def recover(
@@ -189,15 +316,48 @@ def recover(
     artifact, run = selected
     if dry_run:
         return artifact
-    # Construct the authenticated endpoint rather than trusting a metadata-provided URL.
-    data = restore._download_pages_archive(
-        restore._api_url(
-            api, "repos", *repository.split("/"), "actions/artifacts", artifact["id"], "zip"
-        ),
-        token,
+    pages = restore._read_json(
+        restore._api_url(api, "repos", *repository.split("/"), "pages"), token
     )
-    layout = pages_layout(data, artifact, run, repository)
+    site_url = pages.get("html_url", "")
+    parsed = urllib.parse.urlsplit(site_url)
+    if parsed.scheme != "https" or not parsed.netloc or parsed.query or parsed.fragment:
+        raise restore.SiteError("Cannot establish live Pages origin")
+    site_url = site_url.rstrip("/") + "/"
     if any(destination.iterdir()):
         raise restore.SiteError("Retained history recovery requires an empty destination")
-    restore.extract_pages_reports(layout, destination)
+    with tempfile.TemporaryDirectory(prefix=".history-", dir=destination.parent) as directory:
+        temporary = Path(directory)
+        compressed = temporary / "archive.zip"
+        staging = temporary / "reports"
+        staging.mkdir()
+        advertised = artifact.get("size_in_bytes")
+        if not isinstance(advertised, int) or not 0 < advertised <= MAX_COMPRESSED:
+            raise restore.SiteError("Retained archive advertised size exceeds bound")
+        actual_digest = download(
+            restore._api_url(
+                api, "repos", *repository.split("/"), "actions/artifacts", artifact["id"], "zip"
+            ),
+            token,
+            compressed,
+        )
+        if "sha256:" + actual_digest != artifact["digest"]:
+            raise restore.SiteError("Retained documentation archive digest mismatch")
+        try:
+            observed = validate_and_stage(compressed, run, repository, site_url, staging)
+        except (KeyError, ValueError, zipfile.BadZipFile, UnicodeError) as error:
+            raise restore.SiteError("Invalid retained report history") from error
+        for name, expected in observed.items():
+            if hashlib.sha256(_public(site_url + name)).hexdigest() != expected:
+                raise restore.SiteError("Live history changed during recovery")
+        bound = last_deployment(
+            repository, token, api, branch, current_run, pages_job, deploy_workflow
+        )
+        if bound != (run, restore._repository_id(repository, token, api)):
+            raise restore.SiteError("Pages deployment changed during recovery")
+        if hashlib.sha256(_public(site_url + "build.json")).hexdigest() != observed["build.json"]:
+            raise restore.SiteError("Live history changed during final deployment check")
+        if any(destination.iterdir()):
+            raise restore.SiteError("Restore destination changed during recovery")
+        staging.replace(destination)
     return artifact

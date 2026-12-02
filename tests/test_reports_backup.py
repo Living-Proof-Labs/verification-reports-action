@@ -35,12 +35,16 @@ def archive(missing=False):
             )
         ),
         "reports/site.json": '{"runs":1}',
-        "reports/index.html": "index",
+        "reports/index.html": '<a href="robot/scenario/runs/10/">Report</a>',
         "reports/robot/scenario/runs/10/run.json": '{"run":{"id":"10"}}',
         "reports/robot/scenario/runs/10/index.html": "old report",
-        "reports/robot/scenario/runs/10/SHA256SUMS": hashlib.sha256(b"old report").hexdigest()
-        + "  index.html\n",
     }
+    parent = "reports/robot/scenario/runs/10/"
+    data[parent + "SHA256SUMS"] = "".join(
+        hashlib.sha256(value.encode()).hexdigest() + "  " + name[len(parent) :] + "\n"
+        for name, value in data.items()
+        if name.startswith(parent)
+    )
     if missing:
         del data["reports/robot/scenario/runs/10/run.json"]
     output = io.BytesIO()
@@ -57,14 +61,21 @@ def api(monkeypatch):
         id=20,
         name="evaluator-documentation-review-1",
         expired=False,
+        size_in_bytes=len(data),
         digest="sha256:" + hashlib.sha256(data).hexdigest(),
         workflow_run=dict(id=10, head_sha=SHA, repository_id=7, head_repository_id=7),
     )
     responses = {
         "/repos/owner/repo": {"id": 7},
+        "/repos/owner/repo/pages": {"html_url": "https://site/"},
         "/repos/owner/repo/deployments": [dict(id=5, sha=SHA)],
         "/repos/owner/repo/deployments/5/statuses": [
-            dict(state="success", log_url="https://github.com/owner/repo/actions/runs/10/job/30")
+            dict(
+                id=1,
+                created_at="2026-11-30T12:06:52Z",
+                state="success",
+                log_url="https://github.com/owner/repo/actions/runs/10/job/30",
+            )
         ],
         "/repos/owner/repo/actions/runs/10": RUN.copy(),
         "/repos/owner/repo/actions/jobs/30": dict(
@@ -79,13 +90,19 @@ def api(monkeypatch):
         assert token == "test-token"
         return responses[urlsplit(url).path]
 
-    def download(url, token):
+    def download(url, token, destination):
         assert url == "https://api.github.com/repos/owner/repo/actions/artifacts/20/zip"
         assert token == "test-token"
-        return data
+        destination.write_bytes(data)
+        return hashlib.sha256(data).hexdigest()
 
     monkeypatch.setattr(restore, "_read_json", read)
-    monkeypatch.setattr(restore, "_download_pages_archive", download)
+    monkeypatch.setattr(backup, "download", download)
+    monkeypatch.setattr(
+        backup,
+        "_public",
+        lambda url: zipfile.ZipFile(io.BytesIO(data)).read(url.removeprefix("https://site/")),
+    )
     return responses, artifact
 
 
@@ -127,7 +144,11 @@ def test_rejects_unbound_or_incomplete_recovery(api, tmp_path, monkeypatch, case
     else:
         data = archive(missing=True)
         artifact["digest"] = "sha256:" + hashlib.sha256(data).hexdigest()
-        monkeypatch.setattr(restore, "_download_pages_archive", lambda *args: data)
+        monkeypatch.setattr(
+            backup,
+            "download",
+            lambda url, tok, dest: (dest.write_bytes(data), hashlib.sha256(data).hexdigest())[1],
+        )
     with pytest.raises(restore.SiteError):
         recover(tmp_path)
     assert not list(tmp_path.iterdir())
@@ -182,7 +203,173 @@ def test_unsafe_archive_refused_before_write(api, tmp_path, monkeypatch, case):
                 z.writestr("reports/site.json", b"{}")
     data = out.getvalue()
     artifact["digest"] = "sha256:" + hashlib.sha256(data).hexdigest()
-    monkeypatch.setattr(restore, "_download_pages_archive", lambda *a: data)
+    monkeypatch.setattr(
+        backup,
+        "download",
+        lambda url, tok, dest: (dest.write_bytes(data), hashlib.sha256(data).hexdigest())[1],
+    )
     with pytest.raises(restore.SiteError):
+        recover(tmp_path)
+    assert not list(tmp_path.iterdir())
+
+
+def test_success_time_not_deployment_creation_order(api):
+    responses, _ = api
+    responses["/repos/owner/repo/deployments"].insert(0, dict(id=6, sha="b" * 40))
+    responses["/repos/owner/repo/deployments/6/statuses"] = [
+        dict(
+            id=2,
+            state="success",
+            created_at="2026-11-30T11:00:00Z",
+            log_url="https://github.com/owner/repo/actions/runs/9/job/29",
+        )
+    ]
+    run, _ = backup.last_deployment(
+        REPO, "test-token", "https://api.github.com", "main", 11, None, None
+    )
+    assert run["_deployment_id"] == 5
+
+
+def test_ambiguous_success_time_refused(api):
+    responses, _ = api
+    responses["/repos/owner/repo/deployments"].append(dict(id=6, sha=SHA))
+    responses["/repos/owner/repo/deployments/6/statuses"] = [
+        dict(responses["/repos/owner/repo/deployments/5/statuses"][0], id=2)
+    ]
+    with pytest.raises(restore.SiteError, match="Ambiguous"):
+        backup.last_deployment(REPO, "test-token", "https://api.github.com", "main", 11, None, None)
+
+
+def test_new_success_during_restore_leaves_destination_empty(api, monkeypatch, tmp_path):
+    responses, _ = api
+    original = backup.validate_and_stage
+
+    def race(*args):
+        result = original(*args)
+        responses["/repos/owner/repo/deployments/5/statuses"][0]["created_at"] = (
+            "2026-11-30T13:00:00Z"
+        )
+        return result
+
+    monkeypatch.setattr(backup, "validate_and_stage", race)
+    with pytest.raises(restore.SiteError, match="deployment changed"):
+        recover(tmp_path)
+    assert not list(tmp_path.iterdir())
+    assert not list(tmp_path.parent.glob(".history-*"))
+
+
+@pytest.mark.parametrize(
+    "case", ["empty", "partial", "malformed", "duplicate", "missing-file", "missing-run"]
+)
+def test_complete_live_checksum_and_index_coverage_required(api, monkeypatch, tmp_path, case):
+    _, artifact = api
+    with zipfile.ZipFile(io.BytesIO(archive())) as z:
+        entries = {n: z.read(n) for n in z.namelist()}
+    name = "reports/robot/scenario/runs/10/SHA256SUMS"
+    if case == "empty":
+        entries[name] = b""
+    elif case == "partial":
+        entries[name] = entries[name].splitlines(keepends=True)[0]
+    elif case == "malformed":
+        entries[name] = b"not-a-sha256  index.html\n"
+    elif case == "duplicate":
+        entries[name] += entries[name].splitlines(keepends=True)[0]
+    elif case == "missing-file":
+        del entries["reports/robot/scenario/runs/10/run.json"]
+    else:
+        entries["reports/index.html"] += b'<a href="robot/scenario/runs/11/">another run</a>'
+    output = io.BytesIO()
+    with zipfile.ZipFile(output, "w") as z:
+        for n, data in entries.items():
+            z.writestr(n, data)
+    data = output.getvalue()
+    artifact["digest"] = "sha256:" + hashlib.sha256(data).hexdigest()
+    artifact["size_in_bytes"] = len(data)
+    monkeypatch.setattr(
+        backup,
+        "download",
+        lambda url, tok, dest: (dest.write_bytes(data), hashlib.sha256(data).hexdigest())[1],
+    )
+    # Even a self-consistent digest/live checksum file cannot bless incomplete coverage.
+    monkeypatch.setattr(backup, "_public", lambda url: entries[url.removeprefix("https://site/")])
+    with pytest.raises(restore.SiteError):
+        recover(tmp_path)
+    assert not list(tmp_path.iterdir())
+
+
+@pytest.mark.parametrize("advertised", [None, "1000"])
+def test_download_is_bounded_before_materializing(monkeypatch, tmp_path, advertised):
+    class Response(io.BytesIO):
+        headers = {} if advertised is None else {"Content-Length": advertised}
+        reads = []
+
+        def read(self, count=-1):
+            assert 0 < count <= 17
+            self.reads.append(count)
+            return super().read(count)
+
+    response = Response(b"x" * 32)
+    monkeypatch.setattr(restore, "_open_once", lambda *a: response)
+    with pytest.raises(restore.SiteError, match="size exceeds bound"):
+        backup.download(
+            "https://api.github.com/artifact", "test-token", tmp_path / "archive", limit=16
+        )
+    assert not response.reads if advertised else response.reads
+    assert not (tmp_path / "archive").exists() or (tmp_path / "archive").stat().st_size <= 16
+
+
+def test_expanded_storage_bound_before_extract(api, monkeypatch, tmp_path):
+    monkeypatch.setattr(backup, "MAX_EXPANDED", 10)
+    with pytest.raises(restore.SiteError, match="bound exceeded"):
+        recover(tmp_path)
+    assert not list(tmp_path.iterdir())
+
+
+def test_public_identity_change_before_commit_refused(api, monkeypatch, tmp_path):
+    original = backup._public
+    calls = 0
+
+    def read(url):
+        nonlocal calls
+        if url.endswith("/build.json"):
+            calls += 1
+            if calls > 1:
+                return b"changed"
+        return original(url)
+
+    monkeypatch.setattr(backup, "_public", read)
+    with pytest.raises(restore.SiteError, match="Live history changed"):
+        recover(tmp_path)
+    assert not list(tmp_path.iterdir())
+
+
+def test_advertised_artifact_size_refused_without_download(api, monkeypatch, tmp_path):
+    _, artifact = api
+    artifact["size_in_bytes"] = backup.MAX_COMPRESSED + 1
+    monkeypatch.setattr(backup, "download", lambda *a: pytest.fail("must not download"))
+    with pytest.raises(restore.SiteError, match="advertised size"):
+        recover(tmp_path)
+    assert not list(tmp_path.iterdir())
+
+
+def test_success_during_final_metadata_scan_refused(api, monkeypatch, tmp_path):
+    original = backup.last_deployment
+    public = backup._public
+    scans = 0
+
+    def last(*args, **kwargs):
+        nonlocal scans
+        scans += 1
+        result = original(*args, **kwargs)
+        if scans == 2:
+            monkeypatch.setattr(
+                backup,
+                "_public",
+                lambda url: b"new deployment" if url.endswith("/build.json") else public(url),
+            )
+        return result
+
+    monkeypatch.setattr(backup, "last_deployment", last)
+    with pytest.raises(restore.SiteError, match="final deployment check"):
         recover(tmp_path)
     assert not list(tmp_path.iterdir())
