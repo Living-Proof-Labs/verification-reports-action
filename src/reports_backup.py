@@ -21,6 +21,16 @@ MAX_EXPANDED = 128 * 1024**2
 MAX_DOCUMENT = 4 * 1024**2
 MAX_FILES = 10000
 CHUNK = 64 * 1024
+G1_REPOSITORY = "Living-Proof-Labs/livingproof-unitree-g1"
+G1_RELEASE_WORKFLOW = ".github/workflows/release.yml"
+G1_DEPLOY_JOB = "deploy-manual / deploy"
+SCENARIO_REPOSITORY = "Living-Proof-Labs/livingproof-evaluator-scenario"
+HISTORICAL_DEPLOY = {
+    G1_REPOSITORY: (G1_RELEASE_WORKFLOW, "workflow_run", G1_DEPLOY_JOB),
+    SCENARIO_REPOSITORY: (".github/workflows/verify.yml", "push", "deploy"),
+}
+STABLE_TAG = r"v(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)"
+GIT_SHA = re.compile(r"[a-f0-9]{40}")
 
 
 def _pages(repository, token, api, resource, key=None, **query):
@@ -75,6 +85,7 @@ def last_deployment(repository, token, api, branch, current_run, pages_job, depl
         job = restore._read_json(
             restore._api_url(api, "repos", *repository.split("/"), "actions/jobs", job_id), token
         )
+        expected = HISTORICAL_DEPLOY.get(repository)
         if (
             run_id == current_run
             or not restore._fetched_run_is_pages_deploy(
@@ -86,6 +97,14 @@ def last_deployment(repository, token, api, branch, current_run, pages_job, depl
             or job.get("conclusion") != "success"
             or not restore._matches_pages_job(job.get("name"), pages_job)
             or job.get("run_attempt") != run.get("run_attempt")
+            or (
+                expected is not None
+                and (
+                    branch != "main"
+                    or run.get("id") != run_id
+                    or (run.get("path"), run.get("event"), job.get("name")) != expected
+                )
+            )
         ):
             raise restore.SiteError("Last successful Pages deployment provenance does not match")
         run = dict(
@@ -98,6 +117,56 @@ def last_deployment(repository, token, api, branch, current_run, pages_job, depl
     return None
 
 
+def _g1_retained_tag(name, run):
+    """Recognize only the name emitted by G1's exact historical release attempt."""
+    if not isinstance(name, str):
+        return None
+    attempt = restore._github_id(run.get("run_attempt"))
+    run_id = restore._github_id(run.get("id"))
+    if attempt is None or attempt < 1 or run_id is None or run_id < 1:
+        return None
+    match = re.fullmatch(rf"repository-manual-({STABLE_TAG})-{run_id}\.{attempt}", name)
+    return match[1] if match and len(match[1]) <= 64 else None
+
+
+def _verify_g1_retained_tag(repository, token, api, tag, run):
+    """Bind the eligible archive's tag through the immutable release and actual Git ref."""
+
+    def read(*path):
+        return restore._read_json(
+            restore._api_url(api, "repos", *repository.split("/"), *path), token
+        )
+
+    release = read("releases", "tags", tag)
+    if (
+        release.get("tag_name") != tag
+        or release.get("immutable") is not True
+        or release.get("draft") is not False
+        or release.get("prerelease") is not False
+        or not release.get("published_at")
+    ):
+        raise restore.SiteError("G1 retained manual must refer to the immutable stable release")
+    target = read("git", "ref", "tags", tag).get("object") or {}
+    for _ in range(4):
+        if target.get("type") != "tag" or not GIT_SHA.fullmatch(target.get("sha") or ""):
+            break
+        target = read("git", "tags", target["sha"]).get("object") or {}
+    if (
+        target.get("type") != "commit"
+        or not GIT_SHA.fullmatch(target.get("sha") or "")
+        or target["sha"] != run.get("head_sha")
+    ):
+        raise restore.SiteError("G1 retained manual tag does not match the deployed commit")
+
+
+def _scenario_retained_name(run):
+    attempt = restore._github_id(run.get("run_attempt"))
+    sha = run.get("head_sha")
+    if attempt is None or attempt < 1 or not isinstance(sha, str) or not GIT_SHA.fullmatch(sha):
+        raise restore.SiteError("Invalid Scenario retained archive source")
+    return f"docs-{sha}-{attempt}"
+
+
 def select(repository, token, api, branch, current_run, pages_job=None, deploy_workflow=None):
     if not token:
         raise restore.SiteError("Retained history recovery requires authenticated GitHub access")
@@ -108,12 +177,24 @@ def select(repository, token, api, branch, current_run, pages_job=None, deploy_w
     artifacts = list(
         _pages(repository, token, api, f"actions/runs/{run['id']}/artifacts", "artifacts")
     )
-    candidates = [
-        a
-        for a in artifacts
-        if a.get("name", "").endswith(f"-documentation-review-{run['run_attempt']}")
-        and a.get("expired") is False
-    ]
+    if repository == G1_REPOSITORY:
+        candidates = [
+            a
+            for a in artifacts
+            if a.get("expired") is False and _g1_retained_tag(a.get("name"), run)
+        ]
+    elif repository == SCENARIO_REPOSITORY:
+        expected_name = _scenario_retained_name(run)
+        candidates = [
+            a for a in artifacts if a.get("expired") is False and a.get("name") == expected_name
+        ]
+    else:
+        candidates = [
+            a
+            for a in artifacts
+            if a.get("name", "").endswith(f"-documentation-review-{run['run_attempt']}")
+            and a.get("expired") is False
+        ]
     if len(candidates) != 1:
         raise restore.SiteError(
             "Last Pages deployment has no unique retained documentation archive"
@@ -126,6 +207,9 @@ def select(repository, token, api, branch, current_run, pages_job=None, deploy_w
         or not re.fullmatch(r"sha256:[0-9a-f]{64}", artifact.get("digest", ""))
     ):
         raise restore.SiteError("Retained documentation archive provenance or digest is missing")
+    if repository == G1_REPOSITORY:
+        tag = _g1_retained_tag(artifact["name"], run)
+        _verify_g1_retained_tag(repository, token, api, tag, run)
     return artifact, run
 
 
@@ -192,7 +276,7 @@ class _Links(HTMLParser):
             self.links.extend(value for key, value in attrs if key == "href" and value)
 
 
-def validate_and_stage(archive_path, run, repository, site_url, staging):
+def validate_and_stage(archive_path, run, repository, site_url, staging, *, g1_release_tag=None):
     """Bind live indexes/checksums to all retained historical files, then stage."""
     with zipfile.ZipFile(archive_path) as archive:
         entries = archive.infolist()
@@ -215,12 +299,23 @@ def validate_and_stage(archive_path, run, repository, site_url, staging):
 
         build_bytes = document("build.json")
         build = json.loads(build_bytes)
+        workflow_url = f"https://github.com/{repository}/actions/runs/{run['id']}"
+        if repository == G1_REPOSITORY and g1_release_tag:
+            identity_matches = (
+                build.get("kind") == "release"
+                and build.get("release_tag") == g1_release_tag
+                and build.get("release_version") == g1_release_tag[1:]
+                and build.get("release_url")
+                == f"https://github.com/{repository}/releases/tag/{g1_release_tag}"
+                and build.get("workflow_run", workflow_url) == workflow_url
+            )
+        else:
+            identity_matches = build.get("workflow_run") == workflow_url
         if (
             build.get("source_commit") != run["head_sha"]
             or str(build.get("run_id")) != str(run["id"])
             or str(build.get("run_attempt")) != str(run["run_attempt"])
-            or build.get("workflow_run")
-            != f"https://github.com/{repository}/actions/runs/{run['id']}"
+            or not identity_matches
             or build.get("source_dirty") is not False
             or _public(site_url + "build.json") != build_bytes
         ):
@@ -344,7 +439,17 @@ def recover(
         if "sha256:" + actual_digest != artifact["digest"]:
             raise restore.SiteError("Retained documentation archive digest mismatch")
         try:
-            observed = validate_and_stage(compressed, run, repository, site_url, staging)
+            if repository == G1_REPOSITORY:
+                observed = validate_and_stage(
+                    compressed,
+                    run,
+                    repository,
+                    site_url,
+                    staging,
+                    g1_release_tag=_g1_retained_tag(artifact["name"], run),
+                )
+            else:
+                observed = validate_and_stage(compressed, run, repository, site_url, staging)
         except (KeyError, ValueError, zipfile.BadZipFile, UnicodeError) as error:
             raise restore.SiteError("Invalid retained report history") from error
         for name, expected in observed.items():
