@@ -1,6 +1,10 @@
 version = 1
 revision = 5
 requires-python = ">=3.12"
+conflicts = [[
+    { package = "verification-reports-action", group = "dev" },
+    { package = "verification-reports-action", group = "pypi-consumer" },
+]]
 
 [[package]]
 name = "attrs"
@@ -103,7 +107,7 @@ dependencies = [
     { name = "click" },
     { name = "defusedxml" },
     { name = "jsonschema" },
-    { name = "livingproof-common" },
+    { name = "livingproof-common", version = "1.0.0", source = { url = "https://github.com/Living-Proof-Labs/livingproof-common/releases/download/v1.0.0/livingproof_common-1.0.0-py3-none-any.whl" } },
 ]
 wheels = [
     { url = "https://github.com/Living-Proof-Labs/livingproof-capability-report/releases/download/v4.0.11/livingproof_capability_report-4.0.11-py3-none-any.whl", hash = "sha256:83f615419e5c73d775aaf230a4ee7e187ec0ebfa2961186ad8134e1be555ddc8" },
@@ -118,11 +122,35 @@ requires-dist = [
 ]
 
 [[package]]
+name = "livingproof-capability-report"
+version = "5.0.9"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "click" },
+    { name = "defusedxml" },
+    { name = "jsonschema" },
+    { name = "livingproof-common", version = "1.0.56", source = { registry = "https://pypi.org/simple" } },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/9d/3d/4b7079a7ad267ae94b189f34c1300c71056b44e0d5372d19fb1378a8bf7b/livingproof_capability_report-5.0.9.tar.gz", hash = "sha256:c1cb766aaa046c8bf2b350aa31da06dba57e9c71ec94f812dbbcb969707c3fb5", size = 16015247, upload-time = "2026-12-02T12:55:00.137Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/bb/cf/03508bf52b6a26c1a380aaf9d4d35332b80f3f9e72f0e915bb306d6cca1d/livingproof_capability_report-5.0.9-py3-none-any.whl", hash = "sha256:0f8445dda4d1775ad2508258b172f51caeaf7871b9488d0ec74779e14d56c057", size = 254909, upload-time = "2026-12-02T12:54:58.047Z" },
+]
+
+[[package]]
 name = "livingproof-common"
 version = "1.0.0"
 source = { url = "https://github.com/Living-Proof-Labs/livingproof-common/releases/download/v1.0.0/livingproof_common-1.0.0-py3-none-any.whl" }
 wheels = [
     { url = "https://github.com/Living-Proof-Labs/livingproof-common/releases/download/v1.0.0/livingproof_common-1.0.0-py3-none-any.whl", hash = "sha256:8b7795748b54eeb89610f3716245f45db48ac0474465a5abbf974e7075c1476c" },
+]
+
+[[package]]
+name = "livingproof-common"
+version = "1.0.56"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/b2/44/1d79309c9d419aaa136ffc4d6eb6c2d5cbec5f4cf2c45358e0d162783f11/livingproof_common-1.0.56.tar.gz", hash = "sha256:ede3b9678062ec7ed3ae22e558450441c9653b11d034828a4338107f6be8ff14", size = 122628, upload-time = "2026-12-02T11:56:01.911Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/94/58/c081832b742231d572d2300146237384cf33b102a1ceb6a78d8fedf6b9b0/livingproof_common-1.0.56-py3-none-any.whl", hash = "sha256:9de12bcbc4eee37d4bc3e12692ee90c3b3e60e20cb88541a7b6700d6a1a8d978", size = 10214, upload-time = "2026-12-02T11:56:00.932Z" },
 ]
 
 [[package]]
@@ -623,8 +651,8 @@ source = { virtual = "." }
 
 [package.dev-dependencies]
 dev = [
-    { name = "livingproof-capability-report" },
-    { name = "livingproof-common" },
+    { name = "livingproof-capability-report", version = "4.0.11", source = { url = "https://github.com/Living-Proof-Labs/livingproof-capability-report/releases/download/v4.0.11/livingproof_capability_report-4.0.11-py3-none-any.whl" } },
+    { name = "livingproof-common", version = "1.0.0", source = { url = "https://github.com/Living-Proof-Labs/livingproof-common/releases/download/v1.0.0/livingproof_common-1.0.0-py3-none-any.whl" } },
     { name = "livingproof-evaluator" },
     { name = "pytest" },
     { name = "pytest-timeout" },
@@ -632,6 +660,10 @@ dev = [
 ]
 docs = [
     { name = "zensical" },
+]
+pypi-consumer = [
+    { name = "livingproof-capability-report", version = "5.0.9", source = { registry = "https://pypi.org/simple" } },
+    { name = "livingproof-common", version = "1.0.56", source = { registry = "https://pypi.org/simple" } },
 ]
 
 [package.metadata]
@@ -646,6 +678,10 @@ dev = [
     { name = "ruff", specifier = ">=0.8.4" },
 ]
 docs = [{ name = "zensical", specifier = "==0.0.73" }]
+pypi-consumer = [
+    { name = "livingproof-capability-report", specifier = "==5.0.9" },
+    { name = "livingproof-common", specifier = "==1.0.56" },
+]
 
 [[package]]
 name = "zensical"

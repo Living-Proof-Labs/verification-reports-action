@@ -17,6 +17,10 @@ dev = [
   # The evaluator contract schemas the mock tests validate against (#147).
   "livingproof-evaluator==1.16.4",
 ]
+pypi-consumer = [
+  "livingproof-capability-report==5.0.9",
+  "livingproof-common==1.0.56",
+]
 docs = [
   "zensical==0.0.73",
 ]
@@ -32,6 +36,7 @@ packages = ["mock/livingproof_evaluator_mock"]
 
 [tool.uv]
 package = false
+conflicts = [[{ group = "dev" }, { group = "pypi-consumer" }]]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
@@ -48,5 +53,5 @@ src = ["src", "tools", "tests"]
 select = ["E", "F", "I", "W"]
 
 [tool.uv.sources]
-livingproof-capability-report = { url = "https://github.com/Living-Proof-Labs/livingproof-capability-report/releases/download/v4.0.11/livingproof_capability_report-4.0.11-py3-none-any.whl" }
-livingproof-common = { url = "https://github.com/Living-Proof-Labs/livingproof-common/releases/download/v1.0.0/livingproof_common-1.0.0-py3-none-any.whl" }
+livingproof-capability-report = { group = "dev", url = "https://github.com/Living-Proof-Labs/livingproof-capability-report/releases/download/v4.0.11/livingproof_capability_report-4.0.11-py3-none-any.whl" }
+livingproof-common = { group = "dev", url = "https://github.com/Living-Proof-Labs/livingproof-common/releases/download/v1.0.0/livingproof_common-1.0.0-py3-none-any.whl" }

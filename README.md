@@ -179,6 +179,10 @@ task setup
 task verify
 ```
 
+Run `task test:pypi` to render the advisory report fixture with the released PyPI
+packages in an isolated environment. The default development group continues to
+match the Reporter wheel pinned by the production site. Both groups use `uv.lock`.
+
 Build the manual locally with `task -t Taskfile.runtime.yml docs:build`.
 
 ### License
