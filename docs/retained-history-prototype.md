@@ -46,3 +46,23 @@ Open integration checks: whether the Pages artifact service accepts the paired
 receipt/tar bundle unchanged, hosted artifact identity/attempt wiring, locked
 handoff behavior, and all-writer coverage. No production deploy, reset or retry
 is part of this prototype.
+
+
+## Historical Unitree G1 archive format
+
+Only `Living-Proof-Labs/livingproof-unitree-g1` accepts
+`repository-manual-vX.Y.Z-RUN.ATTEMPT` from its exact successful
+`deploy-manual / deploy` job in the protected `release.yml` chain. Its
+immutable stable tag must resolve to that deployed commit. The historical
+`build.json` has no workflow URL, so match its release tag, version and
+canonical release URL along with the already-bound clean commit, run, attempt,
+and byte-identical live public identity. Other repositories still require the
+original archive name and workflow URL. These format checks do not opt G1 in,
+relax archive validation, or replace sealing and locked pre-deployment review.
+
+
+Evaluator Scenario accepts `docs-FULL_SOURCE_SHA-ATTEMPT` only from the
+successful `deploy` job of its main-push `verify.yml` deployment. The
+archive name must match that authenticated deployed commit and attempt exactly.
+Scenario already has the ordinary workflow URL in `build.json` and retains
+all ordinary live byte and structure checks.
