@@ -23,17 +23,17 @@ RUN = dict(
 )
 
 
-def archive(missing=False):
+def archive(missing=False, *, build=None):
+    if build is None:
+        build = dict(
+            source_commit=SHA,
+            source_dirty=False,
+            run_id="10",
+            run_attempt="1",
+            workflow_run="https://github.com/owner/repo/actions/runs/10",
+        )
     data = {
-        "build.json": json.dumps(
-            dict(
-                source_commit=SHA,
-                source_dirty=False,
-                run_id="10",
-                run_attempt="1",
-                workflow_run="https://github.com/owner/repo/actions/runs/10",
-            )
-        ),
+        "build.json": json.dumps(build),
         "reports/site.json": '{"runs":1}',
         "reports/index.html": '<a href="robot/scenario/runs/10/">Report</a>',
         "reports/robot/scenario/runs/10/run.json": '{"run":{"id":"10"}}',
@@ -377,4 +377,215 @@ def test_success_during_final_metadata_scan_refused(api, monkeypatch, tmp_path):
     monkeypatch.setattr(backup, "last_deployment", last)
     with pytest.raises(restore.SiteError, match="final deployment check"):
         recover(tmp_path)
+    assert not list(tmp_path.iterdir())
+
+
+def bind_archive(monkeypatch, artifact, repository, build):
+    prefix = f"/repos/{repository}"
+    data = archive(build=build)
+    digest = hashlib.sha256(data).hexdigest()
+    artifact.update(size_in_bytes=len(data), digest="sha256:" + digest)
+
+    def download(url, token, destination):
+        assert url == f"https://api.github.com{prefix}/actions/artifacts/20/zip"
+        assert token == "test-token"
+        destination.write_bytes(data)
+        return digest
+
+    monkeypatch.setattr(backup, "download", download)
+    monkeypatch.setattr(
+        backup,
+        "_public",
+        lambda url: zipfile.ZipFile(io.BytesIO(data)).read(url.removeprefix("https://site/")),
+    )
+
+
+def rebind_repository(api, repository):
+    responses, artifact = api
+    for path in list(responses):
+        responses[path.replace(REPO, repository)] = responses.pop(path)
+    prefix = f"/repos/{repository}"
+    statuses = responses[prefix + "/deployments/5/statuses"]
+    statuses[0]["log_url"] = f"https://github.com/{repository}/actions/runs/10/job/30"
+    return prefix, responses, artifact
+
+
+@pytest.fixture
+def g1_api(api, monkeypatch):
+    repository = backup.G1_REPOSITORY
+    prefix, responses, artifact = rebind_repository(api, repository)
+    run = responses[prefix + "/actions/runs/10"]
+    run.update(path=backup.G1_RELEASE_WORKFLOW, event="workflow_run")
+    responses[prefix + "/actions/jobs/30"]["name"] = backup.G1_DEPLOY_JOB
+    artifact["name"] = "repository-manual-v2.4.12-10.1"
+    responses[prefix + "/releases/tags/v2.4.12"] = dict(
+        tag_name="v2.4.12",
+        immutable=True,
+        draft=False,
+        prerelease=False,
+        published_at="2026-11-30T12:00:00Z",
+    )
+    responses[prefix + "/git/ref/tags/v2.4.12"] = dict(object=dict(type="tag", sha="b" * 40))
+    responses[prefix + "/git/tags/" + "b" * 40] = dict(object=dict(type="commit", sha=SHA))
+    identity = dict(
+        kind="release",
+        source_commit=SHA,
+        source_dirty=False,
+        run_id="10",
+        run_attempt="1",
+        release_tag="v2.4.12",
+        release_version="2.4.12",
+        release_url=f"https://github.com/{repository}/releases/tag/v2.4.12",
+    )
+
+    def set_archive(build):
+        bind_archive(monkeypatch, artifact, repository, build)
+
+    set_archive(identity)
+    return prefix, responses, artifact, identity, set_archive
+
+
+def recover_g1(tmp_path):
+    return backup.recover(
+        tmp_path,
+        backup.G1_REPOSITORY,
+        "test-token",
+        "https://api.github.com",
+        "main",
+        11,
+        None,
+        backup.G1_RELEASE_WORKFLOW,
+        False,
+    )
+
+
+def test_g1_exact_retained_archive_and_legacy_live_identity(g1_api, tmp_path):
+    assert recover_g1(tmp_path)["id"] == 20
+    assert (tmp_path / "robot/scenario/runs/10/index.html").read_text() == "old report"
+    assert not (tmp_path / "build.json").exists()
+
+
+@pytest.mark.parametrize(
+    "name",
+    [
+        "repository-manual-v2.4.12-10.2",
+        "repository-manual-v2.4.12-11.1",
+        "repository-manual-v2.4.012-10.1",
+        "repository-manual-v2.4.12-rc1-10.1",
+        "repository-manual-v2.4.12-10.1-extra",
+        "unitree-g1-documentation-review-1",
+    ],
+)
+def test_g1_rejects_other_archive_names(g1_api, tmp_path, name):
+    _, _, artifact, _, _ = g1_api
+    artifact["name"] = name
+    with pytest.raises(restore.SiteError, match="unique retained documentation archive"):
+        recover_g1(tmp_path)
+    assert not list(tmp_path.iterdir())
+
+
+@pytest.mark.parametrize(
+    "case", ["wrong-path", "wrong-event", "wrong-job", "mutable", "wrong-commit"]
+)
+def test_g1_rejects_unbound_release(g1_api, tmp_path, case):
+    prefix, responses, _, _, _ = g1_api
+    if case == "wrong-path":
+        responses[prefix + "/actions/runs/10"]["path"] = ".github/workflows/manual.yml"
+    elif case == "wrong-event":
+        responses[prefix + "/actions/runs/10"]["event"] = "workflow_dispatch"
+    elif case == "wrong-job":
+        responses[prefix + "/actions/jobs/30"]["name"] = "unrelated / deploy"
+    elif case == "mutable":
+        responses[prefix + "/releases/tags/v2.4.12"]["immutable"] = False
+    else:
+        responses[prefix + "/git/tags/" + "b" * 40]["object"]["sha"] = "c" * 40
+    with pytest.raises(restore.SiteError):
+        recover_g1(tmp_path)
+    assert not list(tmp_path.iterdir())
+
+
+@pytest.mark.parametrize(
+    ("field", "value"),
+    [
+        ("release_tag", "v2.4.11"),
+        ("release_version", "2.4.11"),
+        ("source_dirty", True),
+        ("run_attempt", "2"),
+        ("workflow_run", "https://github.com/owner/repo/actions/runs/10"),
+    ],
+)
+def test_g1_legacy_build_must_still_match_authenticated_release(g1_api, tmp_path, field, value):
+    _, _, _, identity, set_archive = g1_api
+    identity[field] = value
+    set_archive(identity)
+    with pytest.raises(restore.SiteError, match="manual identities do not match"):
+        recover_g1(tmp_path)
+    assert not list(tmp_path.iterdir())
+
+
+def test_existing_repo_does_not_accept_g1_name(api, tmp_path):
+    _, artifact = api
+    artifact["name"] = "repository-manual-v2.4.12-10.1"
+    with pytest.raises(restore.SiteError, match="unique retained documentation archive"):
+        recover(tmp_path)
+    assert not list(tmp_path.iterdir())
+
+
+@pytest.fixture
+def scenario_api(api, monkeypatch):
+    repository = backup.SCENARIO_REPOSITORY
+    prefix, responses, artifact = rebind_repository(api, repository)
+    artifact["name"] = f"docs-{SHA}-1"
+    bind_archive(
+        monkeypatch,
+        artifact,
+        repository,
+        dict(
+            source_commit=SHA,
+            source_dirty=False,
+            run_id="10",
+            run_attempt="1",
+            workflow_run=f"https://github.com/{repository}/actions/runs/10",
+        ),
+    )
+    return prefix, responses, artifact
+
+
+def recover_scenario(tmp_path):
+    return backup.recover(
+        tmp_path,
+        backup.SCENARIO_REPOSITORY,
+        "test-token",
+        "https://api.github.com",
+        "main",
+        11,
+        None,
+        ".github/workflows/verify.yml",
+        False,
+    )
+
+
+def test_scenario_exact_source_and_attempt_archive(scenario_api, tmp_path):
+    assert recover_scenario(tmp_path)["id"] == 20
+    assert (tmp_path / "robot/scenario/runs/10/index.html").read_text() == "old report"
+    assert not (tmp_path / "build.json").exists()
+
+
+@pytest.mark.parametrize(
+    "name",
+    [f"docs-{'b' * 40}-1", f"docs-{SHA}-2", f"docs-{SHA[:12]}-1", f"docs-{SHA}-1-extra"],
+)
+def test_scenario_rejects_wrong_source_or_attempt_name(scenario_api, tmp_path, name):
+    _, _, artifact = scenario_api
+    artifact["name"] = name
+    with pytest.raises(restore.SiteError, match="unique retained documentation archive"):
+        recover_scenario(tmp_path)
+    assert not list(tmp_path.iterdir())
+
+
+def test_scenario_refuses_a_different_deploy_job(scenario_api, tmp_path):
+    prefix, responses, _ = scenario_api
+    responses[prefix + "/actions/jobs/30"]["name"] = "manual / deploy"
+    with pytest.raises(restore.SiteError, match="deployment provenance does not match"):
+        recover_scenario(tmp_path)
     assert not list(tmp_path.iterdir())
