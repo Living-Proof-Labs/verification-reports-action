@@ -3,6 +3,12 @@ revision = 5
 requires-python = ">=3.12"
 
 [[package]]
+name = "actionlint-py"
+version = "1.7.12.25"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/33/75/36ee89db39bb3620d1e46fe1f6ec77d6000d30ff45345699e51b4c850e83/actionlint_py-1.7.12.25.tar.gz", hash = "sha256:83f83be4cd317c79b15cbb7022787513a6994f00bfb2dd8da02fa4e62b4f640d", size = 12438, upload-time = "2026-09-22T16:24:42.477Z" }
+
+[[package]]
 name = "attrs"
 version = "26.1.0"
 source = { registry = "https://pypi.org/simple" }
@@ -623,6 +629,7 @@ source = { virtual = "." }
 
 [package.dev-dependencies]
 dev = [
+    { name = "actionlint-py" },
     { name = "livingproof-capability-report" },
     { name = "livingproof-common" },
     { name = "livingproof-evaluator" },
@@ -638,6 +645,7 @@ docs = [
 
 [package.metadata.requires-dev]
 dev = [
+    { name = "actionlint-py", specifier = "==1.7.12.25" },
     { name = "livingproof-capability-report", url = "https://github.com/Living-Proof-Labs/livingproof-capability-report/releases/download/v4.0.11/livingproof_capability_report-4.0.11-py3-none-any.whl" },
     { name = "livingproof-common", url = "https://github.com/Living-Proof-Labs/livingproof-common/releases/download/v1.0.0/livingproof_common-1.0.0-py3-none-any.whl" },
     { name = "livingproof-evaluator", specifier = "==1.16.4" },
