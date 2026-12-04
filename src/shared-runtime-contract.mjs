@@ -2,7 +2,7 @@
 const RUNTIME_IMAGE = 'ghcr.io/living-proof-labs/livingproof';
 const RUNTIME_REPOSITORY = 'Living-Proof-Labs/livingproof';
 const VERIFIER_REPOSITORY = 'Living-Proof-Labs/capability-verifier';
-const VERIFIER_DIST = 'capability-verifier';
+const LEGACY_VERIFIER_DIST = 'capability-verifier';
 const VERIFY_GROUP = 'livingproof.capability.commands';
 const VERIFY_ENTRY = 'capability_verifier.plugin:verify';
 const VERIFY_PATH = /^\/opt\/livingproof\/lib\/python3\.\d+\/site-packages\/capability_verifier\/plugin\.py$/;
@@ -61,6 +61,9 @@ function sameVerifierSource(source, verifier, label) {
  *
  * runtimeRelease.platforms: Linux descriptors read from the verified public OCI index
  * and its native manifests. Each records architecture, manifestDigest and configDigest.
+ * expected.verifierDistribution: the reviewed canonical PyPI distribution name,
+ * from the lock rather than the wheel or observation. A legacy lock without this
+ * field requires capability-verifier; only an explicit lock selects livingproof-verifier.
  * verifierRelease.wheel: verified public PyPI name, version, digest and source
  * (repository, tag, sourceSha); its version is independent of the image version.
  * observations: exactly one independently collected execution per native platform.
@@ -75,6 +78,11 @@ function sameVerifierSource(source, verifier, label) {
 export function validateSharedRuntimeContract(input) {
   const { expected, runtimeRelease, verifierRelease, observations } = object(input, 'input');
   const lock = object(expected, 'expected lock');
+  const distribution = Object.hasOwn(lock, 'verifierDistribution')
+    ? lock.verifierDistribution
+    : LEGACY_VERIFIER_DIST;
+  requireThat(distribution === LEGACY_VERIFIER_DIST || distribution === 'livingproof-verifier',
+    'expected verifierDistribution must be capability-verifier or livingproof-verifier');
   const runtime = immutableRelease(runtimeRelease, RUNTIME_REPOSITORY, 'Living Proof runtime');
   requireThat(matches(runtime.indexDigest, DIGEST), 'runtime OCI index digest is required');
   const runtimeRef = `${RUNTIME_IMAGE}:${runtime.tag.slice(1)}@${runtime.indexDigest}`;
@@ -95,9 +103,9 @@ export function validateSharedRuntimeContract(input) {
   requireThat(verifier.tag === lock.verifierTag && verifier.sourceSha === lock.verifierSourceSha,
     'Verifier source differs from the lock');
   const wheel = object(verifier.wheel, 'published Verifier wheel');
-  requireThat(wheel.registry === 'pypi.org' && wheel.name === VERIFIER_DIST
+  requireThat(wheel.registry === 'pypi.org' && wheel.name === distribution
     && matches(wheel.version, VERSION) && matches(wheel.digest, DIGEST),
-  'published capability-verifier wheel name, stable version and digest are required');
+  `published ${distribution} wheel name, stable version and digest are required`);
   requireThat(wheel.version === lock.verifierVersion && wheel.digest === lock.verifierWheelDigest,
     'published Verifier wheel differs from the lock');
   sameVerifierSource(wheel.source, verifier, 'wheel source provenance');
@@ -111,13 +119,13 @@ export function validateSharedRuntimeContract(input) {
     `${label} execution did not match the pinned runtime index, manifest and config`);
 
     const installed = object(observation.installedVerifier, `${label} installed Verifier`);
-    requireThat(installed.name === wheel.name && installed.version === wheel.version
+    requireThat(installed.name === distribution && installed.version === wheel.version
       && installed.wheelDigest === wheel.digest, `${label} installed Verifier differs from the locked wheel`);
     sameVerifierSource(installed.source, verifier, `${label} installed Verifier provenance`);
 
     const entry = object(installed.verifyEntry, `${label} Verifier entry point`);
     requireThat(entry.group === VERIFY_GROUP && entry.name === 'verify' && entry.value === VERIFY_ENTRY
-      && entry.owner === wheel.name && matches(entry.modulePath, VERIFY_PATH),
+      && entry.owner === distribution && matches(entry.modulePath, VERIFY_PATH),
     `${label} verify entry point is not owned by the installed Verifier`);
   }
   return true;

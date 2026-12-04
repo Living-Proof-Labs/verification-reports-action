@@ -9,7 +9,7 @@ const image = 'ghcr.io/living-proof-labs/livingproof';
 
 // Synthetic identity, distribution, and execution evidence for equality tests only.
 // No released Living Proof image is claimed to contain or execute this Verifier wheel.
-function contract() {
+function contract(distribution = 'capability-verifier') {
   const source = {
     repository: 'Living-Proof-Labs/capability-verifier',
     tag: 'v4.2.13',
@@ -17,7 +17,7 @@ function contract() {
   };
   const wheel = {
     registry: 'pypi.org',
-    name: 'capability-verifier',
+    name: distribution,
     version: '4.2.12',
     digest: digest('e'),
     source,
@@ -59,7 +59,7 @@ function contract() {
           group: 'livingproof.capability.commands',
           name: 'verify',
           value: 'capability_verifier.plugin:verify',
-          owner: 'capability-verifier',
+          owner: distribution,
           modulePath: '/opt/livingproof/lib/python3.12/site-packages/capability_verifier/plugin.py',
         },
       },
@@ -74,6 +74,44 @@ test('binds both native executions to separately locked and verified immutable r
   assert.equal(validateSharedRuntimeContract(input), true);
   assert.deepEqual(input, before);
 });
+
+test('legacy locks still require the old distribution even when newer evidence agrees with itself', () => {
+  const input = contract('livingproof-verifier');
+  assert.throws(() => validateSharedRuntimeContract(input), /published capability-verifier wheel/);
+});
+
+test('the expected distribution must be a reviewed canonical name when present', () => {
+  for (const value of [undefined, null, '', 0, [], 'verifier', 'LivingProof-Verifier',
+    'livingproof_verifier', 'capability-verifier\n', 'https://pypi.org/project/livingproof-verifier/']) {
+    const input = contract();
+    input.expected.verifierDistribution = value;
+    assert.throws(() => validateSharedRuntimeContract(input), /expected verifierDistribution must be/);
+  }
+});
+
+for (const [name, other] of [
+  ['capability-verifier', 'livingproof-verifier'],
+  ['livingproof-verifier', 'capability-verifier'],
+]) {
+  test(`accepts only the explicitly locked ${name} distribution and owner`, () => {
+    const valid = contract(name);
+    valid.expected.verifierDistribution = name;
+    assert.equal(validateSharedRuntimeContract(valid), true);
+
+    // A wheel and both receipts can agree with one another and still disagree with the lock.
+    const crossed = contract(other);
+    crossed.expected.verifierDistribution = name;
+    assert.throws(() => validateSharedRuntimeContract(crossed), /published .* wheel name/);
+
+    const wrongInstall = structuredClone(valid);
+    wrongInstall.observations[0].installedVerifier.name = other;
+    assert.throws(() => validateSharedRuntimeContract(wrongInstall), /installed Verifier differs/);
+
+    const wrongOwner = structuredClone(valid);
+    wrongOwner.observations[1].installedVerifier.verifyEntry.owner = other;
+    assert.throws(() => validateSharedRuntimeContract(wrongOwner), /verify entry point is not owned/);
+  });
+}
 
 test('requires a normalized contract with a separate lock and release records', () => {
   assert.throws(() => validateSharedRuntimeContract(null), /input is missing/);
