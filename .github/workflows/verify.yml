@@ -32,6 +32,9 @@ jobs:
       contents: read
       checks: write
     env:
+      # The image points uv at /opt/livingproof-dev/venv; the tests and src/report.mjs
+      # look for the Reporter in this checkout's .venv.
+      UV_PROJECT_ENVIRONMENT: .venv
       ACTIONLINT_VERSION: 1.7.12
       # sha256 of actionlint_1.7.12_linux_amd64.tar.gz from the release checksums.
       ACTIONLINT_SHA256: 8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8
