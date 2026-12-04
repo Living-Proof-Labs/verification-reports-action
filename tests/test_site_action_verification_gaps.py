@@ -6,8 +6,8 @@
 - the gate's own `run_url_problem` is the same rule as the pinned reporter's
 - the site action passes the reporter's output and its last error line through
 - `reports_restore.py restore`, which docs.yml runs only on a deploy, hands every option on
-- the reporter pin is the same release and digest in every file that names it
-- the pinned reporter is at least v3.24.0, so the G1 run page gets the va#82 render fix
+- no remaining reporter pin; the image's Reporter must stack the failed-trials
+  table and name trial videos (va#82)
 - no file the action ships or documents still names a module that moved
 """
 
