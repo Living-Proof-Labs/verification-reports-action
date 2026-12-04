@@ -1,7 +1,10 @@
 # SPDX-License-Identifier: Apache-2.0
-# This repository has no published development image yet. Until one exists, CI
-# uses the documented GitHub-hosted ubuntu-24.04 fallback with pinned Node.js,
-# uv/Python 3.12, and Task 3.54.0, running the same `task setup` and `task verify` commands.
+# Jobs that install and test this checkout run in the livingproof development image
+# (uv, Task, git, curl, bash, Python 3.12). The image runs as vscode (uid 1000) while
+# hosted-runner checkouts belong to another uid, hence `--user root`. Node is not in
+# the image, so actions/setup-node borrows it (#167). site-policy stays on the hosted
+# runner because it needs managed Pythons 3.12.0 to 3.14, which the image cannot hold.
+# The jobs that need jq or run ./site keep the hosted runner until #168 and #169.
 name: Verify
 on:
   pull_request:
@@ -17,6 +20,9 @@ concurrency:
 jobs:
   verify:
     runs-on: ubuntu-24.04
+    container:
+      image: ghcr.io/living-proof-labs/livingproof:2.3.3-development@sha256:4445637d1cbe24ae75a303fe2587225da80a628a101c115c8de5a410b88b8262
+      options: --user root
     timeout-minutes: 10
     permissions:
       contents: read
@@ -32,12 +38,14 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: '24.22.3'
-      - uses: astral-sh/setup-uv@d4b2f3b6ecc6e67c4457f6d3e41ec42d3d0fcb86 # v5.4.2
-        with:
-          python-version: '3.12'
-      - uses: go-task/setup-task@a00fbb05ce67b35648be3c78cbc9fd85354c757e # v2.2.0
-        with:
-          version: '3.54.0'
+      - name: Require the livingproof image and this checkout
+        # Functional proof, not a file test: the job fails when the image's livingproof
+        # is missing, and when the working tree is not the commit under test.
+        run: |
+          set -euo pipefail
+          /opt/livingproof/bin/livingproof --version
+          echo "Checkout commit: $(git rev-parse HEAD)"
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
       - run: task setup
       - run: task verify
       - name: Publish test results
@@ -194,6 +202,9 @@ jobs:
   smoke-evaluators:
     name: G1 smoke declaration lines
     runs-on: ubuntu-24.04
+    container:
+      image: ghcr.io/living-proof-labs/livingproof:2.3.3-development@sha256:4445637d1cbe24ae75a303fe2587225da80a628a101c115c8de5a410b88b8262
+      options: --user root
     timeout-minutes: 5
     permissions:
       contents: read
@@ -203,9 +214,6 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           persist-credentials: false
-      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
-        with:
-          python-version: '3.12'
       # evaluators.yml, then this repository's own descriptors at the commit under test (#147).
       - id: lines
         env:
@@ -514,6 +522,9 @@ jobs:
     if: always()
     needs: [verify, site-policy, version, action-smoke, action-smoke-check, smoke-evaluators, g1-smoke, g1-smoke-check, site-smoke]
     runs-on: ubuntu-24.04
+    container:
+      image: ghcr.io/living-proof-labs/livingproof:2.3.3-development@sha256:4445637d1cbe24ae75a303fe2587225da80a628a101c115c8de5a410b88b8262
+      options: --user root
     timeout-minutes: 10
     permissions:
       contents: read
