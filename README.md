@@ -10,7 +10,7 @@ Living Proof Verification Reports runs your robot's verifications in your own CI
 
 ## Who it's for
 
-Robot teams who want evidence, not just a pass/fail, on every change. If you already keep your robot in GitHub and run CI there, you can add a report to each pull request without new infrastructure. You can add checks such as run quality or system health one line at a time.
+Robot teams who want evidence, not just a pass/fail, on every change. If you already keep your robot in GitHub and run CI there, you can add a report to each pull request without new infrastructure. You can add checks such as run quality one line at a time.
 
 ## See a real report
 

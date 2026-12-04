@@ -58,7 +58,7 @@ This repository's own smoke passes `evaluators: evaluators.yml`. Other callers d
 
 The trial workflows run a declared Scenario line and upload its results. When the list has items, the collect job checks out capability-verifier, appends those scenario evaluator results onto the verified bundle, runs the loader on the downloaded evidence for the lines it has not run yet (it reads each descriptor's kind and leaves the Scenario line out, so its results are not placed twice), and re-renders the report with the reporter version the lock pins. That render is given the site path of each trial video and trial recording the job copies into `evidence/` (for example `evidence/video/trial-01-fail.mp4`), so the run page plays the video inline and links it and the recording. The verifier workflow's own links name GitHub Actions artifacts, which the reporter never shows. The loader's exit code is not used. A missing or unreadable provenance file is recorded as Run Integrity NOT RUN (failure), the report is uploaded, and the collect job then fails.
 
-The descriptor schema and the Health example are linked from the README. Pinned release checks are in [Provenance](provenance.md).
+The descriptor schema and its explainer are linked from the README, and [Mock evaluators](mock-evaluators.md) has two minimal descriptors to start from. Pinned release checks are in [Provenance](provenance.md).
 
 ## Reports section step (`site/action.yml`)
 
