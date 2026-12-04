@@ -23,6 +23,10 @@ jobs:
     container:
       image: ghcr.io/living-proof-labs/livingproof:2.3.3-development@sha256:4445637d1cbe24ae75a303fe2587225da80a628a101c115c8de5a410b88b8262
       options: --user root
+    defaults:
+      run:
+        # The default shell in a container job is sh; the steps use bash (pipefail).
+        shell: bash
     timeout-minutes: 10
     permissions:
       contents: read
@@ -205,6 +209,10 @@ jobs:
     container:
       image: ghcr.io/living-proof-labs/livingproof:2.3.3-development@sha256:4445637d1cbe24ae75a303fe2587225da80a628a101c115c8de5a410b88b8262
       options: --user root
+    defaults:
+      run:
+        # The default shell in a container job is sh; the steps use bash (pipefail).
+        shell: bash
     timeout-minutes: 5
     permissions:
       contents: read
@@ -525,6 +533,10 @@ jobs:
     container:
       image: ghcr.io/living-proof-labs/livingproof:2.3.3-development@sha256:4445637d1cbe24ae75a303fe2587225da80a628a101c115c8de5a410b88b8262
       options: --user root
+    defaults:
+      run:
+        # The default shell in a container job is sh; the steps use bash (pipefail).
+        shell: bash
     timeout-minutes: 10
     permissions:
       contents: read
