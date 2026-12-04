@@ -83,6 +83,10 @@ export function buildRunRecord({ item, configuration, env, version }) {
     releases: withUrls,
     definition: item.path,
     version: version ?? '',
+    // The Reporter version that rendered this run: the image's for a fixture run, the lock's
+    // reporter image for a verifier run.
+    capability_report_release:
+      item.execution === 'fixture' ? reporterVersion() : lockedReporterRelease(item.lock),
     declared_robot: item.lock?.robot ?? {},
     inputs: Array.isArray(item.provenance)
       ? item.provenance
@@ -169,6 +173,32 @@ export function withReportInputs(text, inputs) {
 export function reporterCommand() {
   const venv = fileURLToPath(new URL('../.venv/bin/livingproof-capability-report', import.meta.url));
   return existsSync(venv) ? venv : 'livingproof-capability-report';
+}
+
+/** The package version in `livingproof-capability-report --version`, for example `5.0.12`. */
+export function parseReporterVersion(output) {
+  const first = String(output ?? '').split('\n')[0] ?? '';
+  return /\bversion (\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.+-]+)?)\s*$/.exec(first.trim())?.[1] ?? '';
+}
+
+/** The version of the Reporter this run renders fixture reports with (the image's, #169). */
+export function reporterVersion() {
+  let output;
+  try {
+    output = execFileSync(reporterCommand(), ['--version'], { stdio: 'pipe', encoding: 'utf8' });
+  } catch (error) {
+    const detail = `${error.stderr || error.stdout || error.message}`.trim();
+    throw new Error(`the Reporter could not report its version. ${detail}`);
+  }
+  const version = parseReporterVersion(output);
+  if (!version) throw new Error(`the Reporter printed no version: ${JSON.stringify(output)}`);
+  return version;
+}
+
+/** The Reporter release a verifier run's lock names: that reporter image drew its report. */
+function lockedReporterRelease(lock) {
+  const tag = lock?.releases?.reporter?.tag;
+  return typeof tag === 'string' ? tag.replace(/^v/, '') : '';
 }
 
 /**

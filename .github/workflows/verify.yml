@@ -155,13 +155,27 @@ jobs:
           if [ "$GITHUB_EVENT_NAME" = "pull_request" ] && [ "$GITHUB_BASE_REF" = "main" ]; then
             test -n "$VERSION"
           fi
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           name: verification-report
           path: artifacts/smoke-report
+      - name: Ask the livingproof image which Reporter it carries
+        id: image-reporter
+        run: |
+          set -euo pipefail
+          image="$(sed -n 's/^FROM[[:space:]]\{1,\}\([^[:space:]]\{1,\}\).*/\1/p' tools/image-reporter/Dockerfile | head -n 1)"
+          test -n "$image"
+          version="$(docker run --rm --entrypoint livingproof-capability-report "$image" --version | sed -n '1s/.*version //p')"
+          test -n "$version"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
       - name: Verify the full report
         env:
           VERSION: ${{ needs.version.outputs.semver-version }}
+          # The smoke reports must have been rendered by that Reporter, not a pip-installed one.
+          IMAGE_REPORTER_VERSION: ${{ steps.image-reporter.outputs.version }}
         run: |
           set -euo pipefail
           test ! -e artifacts/smoke-report/report.json
@@ -179,6 +193,7 @@ jobs:
             test "$(jq -r .procedure "$dir/run.json")" = "$procedure"
             test "$(jq -r .robot.commit "$dir/run.json")" = "$GITHUB_SHA"
             test "$(jq -r .version "$dir/run.json")" = "$VERSION"
+            test "$(jq -r .capability_report_release "$dir/run.json")" = "$IMAGE_REPORTER_VERSION"
             test "$(jq -r .robot.commit "$dir/run.json")" != "$(jq -r .declared_robot.commit "$dir/run.json")"
             test -f "$dir/evidence/observation.json"
             if [ "$kind" = media ]; then
@@ -433,8 +448,6 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
         with:
           python-version: '3.12'
-      - name: Install hash-locked Reporter
-        run: bash tools/install-pinned-reporter.sh site/requirements.txt
       - name: Assemble the advisory-off report
         env:
           INPUT_PLAN_PATH: artifacts/verification-plan/plan.json

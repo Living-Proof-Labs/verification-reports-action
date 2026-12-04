@@ -322,13 +322,13 @@ test('every verifier and reporter pin, the smoke lock and the release fixture na
   for (const file of ['tests/resolved-pins.test.mjs', 'tests/real-locks.test.mjs']) {
     assert.ok(read(file).includes(`fixtures/releases/${fixtureName}`), `${file} reads ${fixtureName}`);
   }
-  // capability-report: one version, one wheel digest and one commit everywhere.
-  const requirementsIn = read('site/requirements.in');
+  // capability-report: the dev pin names one version and one wheel digest, and the smoke lock
+  // names the same release. The Action's own Reporter is the livingproof image's (#169).
   const wheel = /releases\/download\/v(\d+\.\d+\.\d+)\/livingproof_capability_report-(\d+\.\d+\.\d+)-py3-none-any\.whl/g;
   const versions = (text) => [...text.matchAll(wheel)].flatMap((match) => [match[1], match[2]]);
-  const reporter = versions(requirementsIn)[0];
-  assert.ok(reporter, 'site/requirements.in pins a released Reporter wheel');
-  for (const file of ['site/requirements.in', 'site/requirements.txt', 'pyproject.toml', 'uv.lock']) {
+  const reporter = versions(read('pyproject.toml'))[0];
+  assert.ok(reporter, 'pyproject.toml pins a released Reporter wheel');
+  for (const file of ['pyproject.toml', 'uv.lock']) {
     const found = versions(read(file));
     assert.ok(found.length > 0, `${file} pins the Reporter wheel`);
     assert.deepEqual([...new Set(found)], [reporter], `${file} names Reporter ${reporter} only`);
@@ -336,21 +336,17 @@ test('every verifier and reporter pin, the smoke lock and the release fixture na
   assert.match(read('pyproject.toml'), new RegExp(`"livingproof-capability-report==${reporter.replaceAll('.', '\\.')}"`));
   assert.match(read('uv.lock'), new RegExp(`name = "livingproof-capability-report"\\nversion = "${reporter.replaceAll('.', '\\.')}"`));
   const digest = (text) => [...text.matchAll(/livingproof_capability_report-[\d.]+-py3-none-any\.whl(?:#sha256=|", hash = "sha256:)([0-9a-f]{64})/g)].map((match) => match[1]);
-  const digests = new Set([requirementsIn, read('site/requirements.txt'), read('uv.lock')].flatMap(digest));
+  const digests = new Set(digest(read('uv.lock')));
   assert.equal(digests.size, 1, `one Reporter wheel digest, found ${[...digests]}`);
   assert.equal(lock.releases.reporter.tag, `v${reporter}`);
-  const commit = requirementsIn.match(/^# Released Reporter v([\d.]+), commit ([0-9a-f]{40})$/m);
-  assert.ok(commit, 'site/requirements.in names the Reporter release commit');
-  assert.equal(commit[1], reporter);
-  assert.equal(lock.releases.reporter.commit, commit[2], 'the smoke lock reporter commit is the site pin commit');
 });
 
-test('the real G1 producer and site use the same Reporter release', () => {
+test('the real G1 producer and the dev Reporter pin use the same Reporter release', () => {
   const lock = JSON.parse(readFileSync(new URL('../tests/smoke/g1/unitree-g1-stock-mujoco-hallway.lock.json', import.meta.url), 'utf8'));
   const definition = readFileSync(new URL('../tests/smoke/g1/unitree-g1-stock-mujoco-hallway.toml', import.meta.url), 'utf8');
-  const requirements = readFileSync(new URL('../site/requirements.in', import.meta.url), 'utf8');
-  const tag = requirements.match(/releases\/download\/(v\d+\.\d+\.\d+)\/livingproof_capability_report-/)?.[1];
-  assert.ok(tag, 'site must pin a released Reporter');
+  const pyproject = readFileSync(new URL('../pyproject.toml', import.meta.url), 'utf8');
+  const tag = pyproject.match(/releases\/download\/(v\d+\.\d+\.\d+)\/livingproof_capability_report-/)?.[1];
+  assert.ok(tag, 'pyproject.toml must pin a released Reporter');
   assert.doesNotMatch(definition, /\[releases\.reporter\]/, 'a definition override needs explicit effective-pin coverage');
   assert.equal(lock.releases.reporter.tag, tag, 'the collect producer must not retain the legacy Source renderer');
 });

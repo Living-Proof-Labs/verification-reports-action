@@ -92,7 +92,7 @@ def parse_exclude_runs(raw: str) -> tuple[str, ...]:
 
 
 def reporter_command(env_map: dict[str, str], executable_dir: Path | None = None) -> str:
-    """The pinned reporter: site/action.yml puts its isolated runtime first on PATH."""
+    """The Reporter from the livingproof image: site/action.yml puts it on PATH first."""
     found = shutil.which(REPORTER, path=env_map.get("PATH") or os.defpath)
     if found:
         return found
@@ -100,7 +100,7 @@ def reporter_command(env_map: dict[str, str], executable_dir: Path | None = None
     if beside.is_file() and os.access(beside, os.X_OK):
         return str(beside)
     raise SiteError(
-        f"{REPORTER} is not on PATH. site/action.yml installs the pinned reporter first."
+        f"{REPORTER} is not on PATH. site/action.yml puts the livingproof image's Reporter there."
     )
 
 
