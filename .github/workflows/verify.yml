@@ -4,7 +4,8 @@
 # hosted-runner checkouts belong to another uid, hence `--user root`. Node is not in
 # the image, so actions/setup-node borrows it (#167). site-policy stays on the hosted
 # runner because it needs managed Pythons 3.12.0 to 3.14, which the image cannot hold.
-# The jobs that need jq or run ./site keep the hosted runner until #168 and #169.
+# The jobs that need jq or run ./site keep the hosted runner and use the image's Reporter
+# through tools/use-image-reporter.sh (#169).
 name: Verify
 on:
   pull_request:
@@ -33,7 +34,8 @@ jobs:
       checks: write
     env:
       # The image points uv at /opt/livingproof-dev/venv; the tests and src/report.mjs
-      # look for the Reporter in this checkout's .venv.
+      # look for the Reporter in this checkout's .venv, where task setup layers the
+      # image's Reporter and Common (#168).
       UV_PROJECT_ENVIRONMENT: .venv
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
@@ -103,6 +105,15 @@ jobs:
         run: |
           set -euo pipefail
           uv sync --locked --python "$PYTHON_VERSION"
+          # The tests run against the livingproof image's Reporter and Common (#168). The
+          # image's compiled dependencies are built for its own Python 3.12, so they cannot
+          # be layered on these interpreters. Install the versions the image carries instead.
+          image="$(sed -n 's/^FROM[[:space:]]\{1,\}\([^[:space:]]\{1,\}\).*/\1/p' tools/image-reporter/Dockerfile | head -n 1)"
+          test -n "$image"
+          docker run --rm --entrypoint /opt/livingproof/bin/python "$image" -m pip freeze \
+            | grep -v -e '^livingproof==' -e '^pip==' > "$RUNNER_TEMP/image-packages.txt"
+          grep -e '^livingproof-capability-report==' -e '^livingproof-common==' "$RUNNER_TEMP/image-packages.txt"
+          uv pip install --python .venv/bin/python --no-deps -r "$RUNNER_TEMP/image-packages.txt"
           actual="$(uv run --locked --no-sync python -c 'import platform; print(platform.python_version())')"
           echo "Python $actual"
           case "$actual" in

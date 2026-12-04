@@ -179,6 +179,8 @@ task setup
 task verify
 ```
 
+The tests run against the Reporter and Common that the `livingproof` image carries, not against pins in `pyproject.toml`. Run them in the image's development tag (`ghcr.io/living-proof-labs/livingproof:<version>-development`). `task setup` layers the image's `/opt/livingproof` packages under the checkout's `.venv` (`tools/layer-image-packages.sh`) and prints the Reporter and Common versions it found. Set `LIVINGPROOF_IMAGE_VENV` to use another copy of that environment.
+
 Build the manual locally with `task -t Taskfile.runtime.yml docs:build`.
 
 ### License

@@ -415,15 +415,10 @@ def test_health_stays_advisory_and_does_not_grade(loader, tmp_path):
 
 
 def test_the_report_is_rendered_by_the_installed_reporter_package_not_the_lock_image():
-    """These tests call the installed livingproof-capability-report wheel, not the image pin."""
+    """These tests call the livingproof image's Reporter package, not the provenance pin."""
     import importlib.metadata
-    import tomllib
 
     installed = importlib.metadata.version("livingproof-capability-report")
-    pyproject = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))
-    dev = pyproject["dependency-groups"]["dev"]
-    pinned = next(item for item in dev if item.startswith("livingproof-capability-report=="))
-    assert installed == pinned.split("==", 1)[1]
     assert render.__module__.startswith("livingproof_capability_report")
     # The provenance record names the Action's container pin; render does not use it.
     assert REPORTER[0]["tag"] == "v3.17.0"

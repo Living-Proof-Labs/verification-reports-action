@@ -296,7 +296,7 @@ test('a multiline plan output uses the github delimiter form', () => {
   }
 });
 
-test('every verifier and reporter pin, the smoke lock and the release fixture name one release each', () => {
+test('every verifier pin, the smoke lock and the release fixture name one release each', () => {
   const read = (relative) => readFileSync(new URL(`../${relative}`, import.meta.url), 'utf8');
   const lock = JSON.parse(read('tests/smoke/g1/unitree-g1-stock-mujoco-hallway.lock.json'));
   // capability-verifier: one commit and one tag everywhere.
@@ -322,31 +322,9 @@ test('every verifier and reporter pin, the smoke lock and the release fixture na
   for (const file of ['tests/resolved-pins.test.mjs', 'tests/real-locks.test.mjs']) {
     assert.ok(read(file).includes(`fixtures/releases/${fixtureName}`), `${file} reads ${fixtureName}`);
   }
-  // capability-report: the dev pin names one version and one wheel digest, and the smoke lock
-  // names the same release. The Action's own Reporter is the livingproof image's (#169).
-  const wheel = /releases\/download\/v(\d+\.\d+\.\d+)\/livingproof_capability_report-(\d+\.\d+\.\d+)-py3-none-any\.whl/g;
-  const versions = (text) => [...text.matchAll(wheel)].flatMap((match) => [match[1], match[2]]);
-  const reporter = versions(read('pyproject.toml'))[0];
-  assert.ok(reporter, 'pyproject.toml pins a released Reporter wheel');
-  for (const file of ['pyproject.toml', 'uv.lock']) {
-    const found = versions(read(file));
-    assert.ok(found.length > 0, `${file} pins the Reporter wheel`);
-    assert.deepEqual([...new Set(found)], [reporter], `${file} names Reporter ${reporter} only`);
-  }
-  assert.match(read('pyproject.toml'), new RegExp(`"livingproof-capability-report==${reporter.replaceAll('.', '\\.')}"`));
-  assert.match(read('uv.lock'), new RegExp(`name = "livingproof-capability-report"\\nversion = "${reporter.replaceAll('.', '\\.')}"`));
-  const digest = (text) => [...text.matchAll(/livingproof_capability_report-[\d.]+-py3-none-any\.whl(?:#sha256=|", hash = "sha256:)([0-9a-f]{64})/g)].map((match) => match[1]);
-  const digests = new Set(digest(read('uv.lock')));
-  assert.equal(digests.size, 1, `one Reporter wheel digest, found ${[...digests]}`);
-  assert.equal(lock.releases.reporter.tag, `v${reporter}`);
 });
 
-test('the real G1 producer and the dev Reporter pin use the same Reporter release', () => {
-  const lock = JSON.parse(readFileSync(new URL('../tests/smoke/g1/unitree-g1-stock-mujoco-hallway.lock.json', import.meta.url), 'utf8'));
+test('the real G1 definition leaves the Reporter release to its lock', () => {
   const definition = readFileSync(new URL('../tests/smoke/g1/unitree-g1-stock-mujoco-hallway.toml', import.meta.url), 'utf8');
-  const pyproject = readFileSync(new URL('../pyproject.toml', import.meta.url), 'utf8');
-  const tag = pyproject.match(/releases\/download\/(v\d+\.\d+\.\d+)\/livingproof_capability_report-/)?.[1];
-  assert.ok(tag, 'pyproject.toml must pin a released Reporter');
   assert.doesNotMatch(definition, /\[releases\.reporter\]/, 'a definition override needs explicit effective-pin coverage');
-  assert.equal(lock.releases.reporter.tag, tag, 'the collect producer must not retain the legacy Source renderer');
 });
