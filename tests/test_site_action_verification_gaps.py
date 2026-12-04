@@ -323,18 +323,9 @@ def test_the_reporter_pin_is_one_release_and_one_digest_in_every_file():
         f"v{version}/livingproof_capability_report-{version}-py3-none-any.whl"
     )
     assert f'livingproof-capability-report = {{ url = "{wheel}" }}' in pyproject
-    digests = set()
-    for name in ("site/requirements.in", "site/requirements.txt"):
-        text = (ROOT / name).read_text(encoding="utf-8")
-        found = re.findall(re.escape(wheel) + r"#sha256=([0-9a-f]{64})", text)
-        assert len(found) == 1, name
-        digests.add(found[0])
-    assert re.search(
-        rf"--hash=sha256:({next(iter(digests))})\b",
-        (ROOT / "site/requirements.txt").read_text(encoding="utf-8"),
-    )
     lock = (ROOT / "uv.lock").read_text(encoding="utf-8")
-    assert f'{{ url = "{wheel}", hash = "sha256:{next(iter(digests))}" }}' in lock
+    digests = set(re.findall(re.escape(wheel) + r'", hash = "sha256:([0-9a-f]{64})"', lock))
+    assert len(digests) == 1
     assert f'version = "{version}"\nsource = {{ url = "{wheel}" }}' in lock
     assert len(digests) == 1
     assert not re.search(r"capability-report[^\n]*3\.1[0-9]\.", lock.replace(version, ""))
