@@ -24,6 +24,7 @@ const requiredFiles = [
   'src/details_files.py',
   'src/site_action.py',
   'tools/use-image-reporter.sh',
+  'tools/layer-image-packages.sh',
   'tools/image-reporter/Dockerfile',
   'tools/require_reports.py',
   'tools/site_fixture.py',

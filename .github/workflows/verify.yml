@@ -2,9 +2,9 @@
 # Jobs that install and test this checkout run in the livingproof development image
 # (uv, Task, git, curl, bash, Python 3.12). The image runs as vscode (uid 1000) while
 # hosted-runner checkouts belong to another uid, hence `--user root`. Node is not in
-# the image, so actions/setup-node borrows it (#167). site-policy stays on the hosted
-# runner because it needs managed Pythons 3.12.0 to 3.14, which the image cannot hold.
-# The jobs that need jq or run ./site keep the hosted runner until #168 and #169.
+# the image, so actions/setup-node borrows it (#167). site-policy runs once in the same
+# image (the image's Python 3.12). The jobs that need jq or run ./site keep the hosted
+# runner and use the image's Reporter through tools/use-image-reporter.sh (#169).
 name: Verify
 on:
   pull_request:
@@ -33,7 +33,8 @@ jobs:
       checks: write
     env:
       # The image points uv at /opt/livingproof-dev/venv; the tests and src/report.mjs
-      # look for the Reporter in this checkout's .venv.
+      # look for the Reporter in this checkout's .venv, where task setup layers the
+      # image's Reporter and Common (#168).
       UV_PROJECT_ENVIRONMENT: .venv
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
@@ -79,37 +80,40 @@ jobs:
         run: uv run --locked --no-sync --no-python-downloads actionlint -color
   site-policy:
     # The published-HTML policy must not depend on the interpreter's html.parser, which
-    # tokenizes differently across patch releases. So the Python suite also runs on the
-    # oldest supported release, the two releases with the known bypasses (3.12.3 is
-    # ubuntu-24.04's own python3), and the latest 3.13 and 3.14.
-    name: site-policy (Python ${{ matrix.python }})
+    # tokenizes differently across patch releases. That Python matrix now belongs in the
+    # Reporter's CI (livingproof-capability-report#330). Here the suite runs once, in the
+    # image's Python 3.12, against the image's Reporter (#168).
+    name: site-policy
     runs-on: ubuntu-24.04
+    container:
+      image: ghcr.io/living-proof-labs/livingproof:2.3.3-development@sha256:4445637d1cbe24ae75a303fe2587225da80a628a101c115c8de5a410b88b8262
+      options: --user root
+    defaults:
+      run:
+        # The default shell in a container job is sh; the steps use bash (pipefail).
+        shell: bash
     timeout-minutes: 10
     permissions:
       contents: read
-    strategy:
-      fail-fast: false
-      matrix:
-        python: ['3.12.0', '3.12.3', '3.13.5', '3.13', '3.14']
     env:
-      UV_PYTHON_PREFERENCE: only-managed
-      PYTHON_VERSION: ${{ matrix.python }}
+      # The image points uv at /opt/livingproof-dev/venv; the tests look for the
+      # Reporter in this checkout's .venv, where the image's packages are layered.
+      UV_PROJECT_ENVIRONMENT: .venv
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           persist-credentials: false
-      - uses: astral-sh/setup-uv@d4b2f3b6ecc6e67c4457f6d3e41ec42d3d0fcb86 # v5.4.2
-      - name: Python tests on Python ${{ matrix.python }}
+      # The image has no Node yet (#167). A few Python tests shell out to `node`.
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '24.22.3'
+      - name: Layer the image's Reporter and run the Python suite
         run: |
           set -euo pipefail
-          uv sync --locked --python "$PYTHON_VERSION"
-          actual="$(uv run --locked --no-sync python -c 'import platform; print(platform.python_version())')"
-          echo "Python $actual"
-          case "$actual" in
-            "$PYTHON_VERSION" | "$PYTHON_VERSION".*) ;;
-            *) echo "::error::expected Python $PYTHON_VERSION, got $actual" >&2; exit 1 ;;
-          esac
-          uv run --locked --no-sync pytest -p no:cacheprovider
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          uv sync --locked --no-python-downloads
+          bash tools/layer-image-packages.sh
+          uv run --locked --no-sync --no-python-downloads pytest -p no:cacheprovider
   version:
     # No forecast on a main push (releases.md L174-180): the release resolves the version,
     # and the published G1 report is run after it. Pull requests into main still plan here.

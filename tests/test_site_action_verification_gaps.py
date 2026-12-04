@@ -6,8 +6,8 @@
 - the gate's own `run_url_problem` is the same rule as the pinned reporter's
 - the site action passes the reporter's output and its last error line through
 - `reports_restore.py restore`, which docs.yml runs only on a deploy, hands every option on
-- the reporter pin is the same release and digest in every file that names it
-- the pinned reporter is at least v3.24.0, so the G1 run page gets the va#82 render fix
+- no remaining reporter pin; the image's Reporter must stack the failed-trials
+  table and name trial videos (va#82)
 - no file the action ships or documents still names a module that moved
 """
 
@@ -308,40 +308,6 @@ def test_docs_yml_passes_its_reset_choice_and_site_url_to_the_site_action():
     assert "restore-root: artifacts/site/reports" in text
     assert "restore-history: 'true'" in text
     assert "site-url: https://docs.livingprooflabs.com/verification-reports-action/" in text
-
-
-# --- one reporter pin, in every file that names it ------------------------------------
-
-
-def test_the_reporter_pin_is_one_release_and_one_digest_in_every_file():
-    pyproject = (ROOT / "pyproject.toml").read_text(encoding="utf-8")
-    pinned = re.search(r'"livingproof-capability-report==([0-9.]+)"', pyproject)
-    assert pinned
-    version = pinned[1]
-    wheel = (
-        "https://github.com/Living-Proof-Labs/livingproof-capability-report/releases/download/"
-        f"v{version}/livingproof_capability_report-{version}-py3-none-any.whl"
-    )
-    assert f'livingproof-capability-report = {{ url = "{wheel}" }}' in pyproject
-    lock = (ROOT / "uv.lock").read_text(encoding="utf-8")
-    digests = set(re.findall(re.escape(wheel) + r'", hash = "sha256:([0-9a-f]{64})"', lock))
-    assert len(digests) == 1
-    assert f'version = "{version}"\nsource = {{ url = "{wheel}" }}' in lock
-    assert len(digests) == 1
-    assert not re.search(r"capability-report[^\n]*3\.1[0-9]\.", lock.replace(version, ""))
-
-
-def test_the_pinned_reporter_is_at_least_3_24_0():
-    # va#82: capability-report v3.22.3 stacks the trials table and names trial videos.
-    # The Action still has to pin a release that includes that fix.
-    pyproject = (ROOT / "pyproject.toml").read_text(encoding="utf-8")
-    pinned = re.search(r'"livingproof-capability-report==([0-9.]+)"', pyproject)
-    assert pinned
-    version = tuple(int(part) for part in pinned[1].split("."))
-    assert version >= (3, 24, 0), (
-        f"pinned reporter is {pinned[1]}, need at least 3.24.0 so the G1 run page "
-        "includes the va#82 render fix from capability-report v3.22.3"
-    )
 
 
 # --- nothing that ships or documents still names what moved ---------------------------

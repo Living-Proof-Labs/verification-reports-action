@@ -5,10 +5,11 @@ version: '3'
 
 tasks:
   setup:
-    desc: Verify Node runtime, sync locked Python dev tools, and prepare artifacts directory
+    desc: Verify Node runtime, sync locked Python dev tools, layer the livingproof image's Reporter and Common, and prepare artifacts directory
     cmds:
       - node --version
       - uv sync --locked --no-python-downloads
+      - bash tools/layer-image-packages.sh
       - mkdir -p artifacts
   check:
     desc: Run static checks for JavaScript, Python, and Action metadata

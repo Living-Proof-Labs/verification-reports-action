@@ -172,14 +172,16 @@ test('org workflow uses refs are full SHAs with a tag comment', () => {
   }
 });
 
-test('the Python suite runs on each html.parser behaviour the site policy must not depend on', () => {
+test('site-policy runs the Python suite once in the livingproof image', () => {
   const job = verifyYml.match(/ {2}site-policy:\n[\s\S]*?(?=\n {2}[a-z-]+:\n)/)?.[0] ?? '';
-  for (const python of ['3.12.0', '3.12.3', '3.13.5', '3.13', '3.14']) {
-    assert.match(job, new RegExp(`'${python.replaceAll('.', '\\.')}'`), `site-policy must run Python ${python}`);
-  }
-  assert.match(job, /fail-fast: false/);
-  assert.match(job, /UV_PYTHON_PREFERENCE: only-managed/);
-  assert.match(job, /uv run --locked --no-sync pytest/);
+  assert.match(job, /^ {4}container:\n/m);
+  assert.doesNotMatch(job, /strategy:/);
+  assert.doesNotMatch(job, /matrix:/);
+  assert.doesNotMatch(job, /setup-uv/);
+  assert.doesNotMatch(job, /uv pip install/);
+  assert.match(job, /UV_PROJECT_ENVIRONMENT: \.venv/);
+  assert.match(job, /tools\/layer-image-packages\.sh/);
+  assert.match(job, /uv run --locked --no-sync --no-python-downloads pytest/);
 });
 
 // actionlint catches this in CI, but only after a push; this runs in `task test`.
