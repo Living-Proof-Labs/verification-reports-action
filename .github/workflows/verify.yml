@@ -47,6 +47,8 @@ jobs:
         # is missing, and when the working tree is not the commit under test.
         run: |
           set -euo pipefail
+          # The checkout is owned by the runner uid; the job runs as root.
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
           /opt/livingproof/bin/livingproof --version
           echo "Checkout commit: $(git rev-parse HEAD)"
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
