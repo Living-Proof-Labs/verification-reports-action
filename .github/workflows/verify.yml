@@ -59,10 +59,6 @@ jobs:
       - name: actionlint
         if: ${{ !cancelled() }}
         run: uv run --locked --no-sync --no-python-downloads actionlint -color
-      # Deliberate actionlint error for #173 evidence; removed in the follow-up commit.
-      - name: deliberate-actionlint-failure
-        if: false
-        run: echo unused
   site-policy:
     # The published-HTML policy must not depend on the interpreter's html.parser, which
     # tokenizes differently across patch releases. So the Python suite also runs on the
