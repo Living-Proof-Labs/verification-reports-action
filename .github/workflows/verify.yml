@@ -103,6 +103,10 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           persist-credentials: false
+      # The image has no Node yet (#167). A few Python tests shell out to `node`.
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '24.22.3'
       - name: Layer the image's Reporter and run the Python suite
         run: |
           set -euo pipefail
