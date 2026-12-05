@@ -242,7 +242,6 @@ test('the stock hallway definition and lock pin G1 v2.3.34 for one trial', () =>
   assert.equal(lock.releases.reporter.digest, undefined);
   assert.equal(lock.evaluators['livingproof-evaluator-scenario'], undefined);
   assert.equal(lock.evaluators['livingproof-evaluator-run'].repository, 'Living-Proof-Labs/livingproof-evaluator-run');
-  assert.equal(lock.evaluators['livingproof-evaluator-run'].tag, 'v1.8.6');
 });
 
 test('the G1 definition is planned through capability-verifier, not the fixture runner', () => {

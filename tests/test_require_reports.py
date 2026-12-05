@@ -18,9 +18,6 @@ def _caller_env(monkeypatch):
     monkeypatch.setenv("GITHUB_REPOSITORY", CALLER)
 
 
-BADGE = '<span class="badge badge-fail">Fail</span>'
-
-
 def test_public_index_links_g1_paths(tmp_path: Path):
     runs = tmp_path / "runs"
     site_fixture.write(runs, repository="Living-Proof-Labs/livingproof-unitree-g1")
@@ -34,7 +31,7 @@ def test_public_index_links_g1_paths(tmp_path: Path):
     require_reports.publish_public_index(reports)
     text = (reports / "index.html").read_text(encoding="utf-8")
     assert "unitree-g1" in text
-    assert require_reports.GRADE_BADGE.search(text)
+    assert require_reports.G1_REPORT_CARD.search(text)
     assert 'href="g1/unitree-g1/stock-mujoco-hallway/latest/"' in text
     assert 'href="unitree-g1/' not in text
     assert "fixture-scenario-stock" not in text
@@ -81,7 +78,7 @@ def test_public_index_requires_g1_report(tmp_path: Path):
     index.write_text(original.replace("unitree-g1", "other-robot"), encoding="utf-8")
     with pytest.raises(SystemExit, match="missing the G1 report"):
         require_reports.require_published(reports, "success")
-    index.write_text(original.replace(BADGE, "grade"), encoding="utf-8")
+    index.write_text(original.replace('href="g1/unitree-g1/', 'href="g1/other/'), encoding="utf-8")
     with pytest.raises(SystemExit, match="missing the G1 report"):
         require_reports.require_published(reports, "success")
     index.write_text(original, encoding="utf-8")
@@ -162,9 +159,11 @@ def test_drop_published_fixtures_removes_fixture_smoke(tmp_path: Path):
 def test_refused_g1_build_is_caught_when_index_exists(tmp_path: Path):
     reports = tmp_path / "reports"
     reports.mkdir()
-    for badge in ('class="badge badge-fail"', 'class="badge badge-pass"'):
+    # The index carries no grade badge (livingproof image 2.8.5): the card link is what counts.
+    hallway = "unitree-g1/stock-mujoco-hallway/latest/"
+    for href in (hallway, f"g1/{hallway}"):
         (reports / "index.html").write_text(
-            f"unitree-g1 <span {badge}>grade</span>",
+            f'unitree-g1 <a class="card-link" href="{href}">hallway</a>',
             encoding="utf-8",
         )
         with pytest.raises(SystemExit, match="refused site build"):
@@ -212,10 +211,10 @@ def _write_publishable_reports(reports: Path) -> Path:
     latest = reports / "g1/unitree-g1/stock-mujoco-hallway/latest"
     latest.mkdir(parents=True)
     (latest / "index.html").write_text("latest hallway", encoding="utf-8")
-    (reports / "g1" / "index.html").write_text(f"unitree-g1 {BADGE}", encoding="utf-8")
+    (reports / "g1" / "index.html").write_text("unitree-g1", encoding="utf-8")
     (reports / "index.html").write_text(
         "<h1>Verification reports</h1>"
-        f"unitree-g1 {BADGE}"
+        "unitree-g1"
         '<a href="g1/unitree-g1/stock-mujoco-hallway/latest/">hallway</a>',
         encoding="utf-8",
     )

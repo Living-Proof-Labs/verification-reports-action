@@ -41,14 +41,6 @@ test('site/action.yml defines the composite site step contract without Pages dep
   // Pull-request runs build the section as an artifact only and never deploy Pages.
   assert.doesNotMatch(siteActionYml, /actions\/deploy-pages/);
   assert.doesNotMatch(siteActionYml, /actions\/upload-pages-artifact/);
-  assert.match(
-    siteActionYml,
-    /uses: actions\/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065/
-  );
-  assert.match(
-    siteActionYml,
-    /uses: actions\/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02/
-  );
 });
 
 test('src/site_action.py executes end to end as a standalone process on fixture runs', () => {

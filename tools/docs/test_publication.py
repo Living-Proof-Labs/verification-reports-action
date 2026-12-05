@@ -183,10 +183,7 @@ class PublicationTest(unittest.TestCase):
                     '<link rel="stylesheet" href="assets/brand.css">' + text
                 )
             (root / "reports/g1/unitree-g1/stock-mujoco-hallway/latest").mkdir(parents=True)
-            g1_index = (
-                'unitree-g1 <span class="badge badge-fail">Fail</span>'
-                '<a href="g1/unitree-g1/stock-mujoco-hallway/latest/">hallway</a>'
-            )
+            g1_index = 'unitree-g1 <a href="g1/unitree-g1/stock-mujoco-hallway/latest/">hallway</a>'
             (root / "reports/index.html").write_text(g1_index)
             (root / "reports/g1/index.html").write_text("unitree-g1")
             (root / "reports/g1/unitree-g1/stock-mujoco-hallway/latest/index.html").write_text(

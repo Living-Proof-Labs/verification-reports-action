@@ -26,3 +26,9 @@ list per case:
 
 Run it with the python of the locked dev environment (`uv run python …`), which has the
 pinned reporter.
+
+The `golden` lists were regenerated for livingproof image 2.8.5 (capability-report 5.0.54, #198).
+That reporter no longer draws the grade badge on the index cards and history rows, and its
+site styles and script are smaller, so `index.html`, `open.js`, `styles.css` and the three
+scenario `index.html` pages changed. The real-run cases (`g1-*`) need their artifacts and are
+unchanged.

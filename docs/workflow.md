@@ -33,7 +33,7 @@ The same list can be inlined instead of a path. This list declares only Run Inte
 
 ```yaml
       evaluators: |
-        - Living-Proof-Labs/livingproof-evaluator-run@v1.9.2/livingproof-evaluator.json
+        - Living-Proof-Labs/livingproof-evaluator-run@v1.14.14/livingproof-evaluator.json
 ```
 
 To grade the robot as well, declare the Scenario evaluator. Each declared line gets its own card:
@@ -41,7 +41,7 @@ To grade the robot as well, declare the Scenario evaluator. Each declared line g
 ```yaml
       evaluators: |
         - Living-Proof-Labs/livingproof-evaluator-scenario@v1.8.0/livingproof-evaluator.json
-        - Living-Proof-Labs/livingproof-evaluator-run@v1.9.2/livingproof-evaluator.json
+        - Living-Proof-Labs/livingproof-evaluator-run@v1.14.14/livingproof-evaluator.json
 ```
 
 Leave `evaluators` unset when the run should not declare any.
