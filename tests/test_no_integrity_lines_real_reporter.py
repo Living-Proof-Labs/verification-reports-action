@@ -15,6 +15,7 @@ from livingproof_capability_report.core import digest, render
 
 import test_descriptor_only_evaluators as base
 from test_descriptor_only_evaluators import MEDIA, RECORDED, _collect, _evaluator_lines
+from test_evaluators_run import integrity_documents
 
 loader = base.loader  # the module-scoped pytest fixture, reused here
 
@@ -29,10 +30,15 @@ FORMATS = {
 def test_real_reporter_pages_are_exactly_what_the_reporter_rendered(loader, tmp_path):
     run = _collect(loader, tmp_path, _evaluator_lines(), media_dir=MEDIA)
     assert run["failed"] is False
-    assert run["bundle"]["assessment"]["integrity_results"], "no Run Integrity result to place"
+    assert integrity_documents(run["bundle"]), "no Run Integrity result to place"
 
     report_dir = run["report_dir"]
     assert not (report_dir / "integrity-lines.txt").exists()
+
+    # The reporter draws the Run Integrity card from the ordinary evaluator results.
+    assert "id='evaluator-livingproof-run-integrity'" in (report_dir / "report.html").read_text(
+        encoding="utf-8"
+    )
 
     document = copy.deepcopy(RECORDED)
     document["source_bundle"] = run["bundle"]

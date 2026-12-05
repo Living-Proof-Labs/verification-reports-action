@@ -16,7 +16,13 @@ from pathlib import Path
 import pytest
 
 from evaluators_run import apply_configuration
-from test_evaluators_run import _integrity_document, _records, _verdict, verifier_src
+from test_evaluators_run import (
+    _integrity_document,
+    _records,
+    _verdict,
+    integrity_documents,
+    verifier_src,
+)
 
 ROOT = Path(__file__).resolve().parents[1]
 PAGES = ("report.md", "report.txt", "report.html")
@@ -31,7 +37,9 @@ def _layout(tmp_path: Path):
     bundle_path = tmp_path / "bundle" / "manifest.json"
     bundle_path.parent.mkdir(parents=True)
     bundle_path.write_text(
-        json.dumps({"assessment": {"runs": [{"conclusion": "PASS"}]}}) + "\n", encoding="utf-8"
+        json.dumps({"results": [{"id": "r1"}], "assessment": {"runs": [{"conclusion": "PASS"}]}})
+        + "\n",
+        encoding="utf-8",
     )
     evidence = tmp_path / "evidence.json"
     evidence.write_text("{}\n", encoding="utf-8")
@@ -75,9 +83,7 @@ def test_a_run_integrity_result_is_neither_written_nor_placed(tmp_path):
         )
         target = Path(command[command.index("--bundle") + 1])
         bundle = json.loads(target.read_text(encoding="utf-8"))
-        bundle["assessment"]["integrity_results"] = {
-            "livingproof-run-integrity": _integrity_document("2099-01-01T00:00:00Z")
-        }
+        bundle["results"][0]["evaluator_results"] = [_integrity_document("2099-01-01T00:00:00Z")]
         target.write_text(json.dumps(bundle) + "\n", encoding="utf-8")
         return subprocess.CompletedProcess(command, 0, "", "")
 
@@ -93,8 +99,10 @@ def test_a_run_integrity_result_is_neither_written_nor_placed(tmp_path):
         render=_render_and_remember(rendered),
     )
     assert failed is False
-    stored = json.loads(bundle_path.read_text(encoding="utf-8"))["assessment"]
-    assert "livingproof-run-integrity" in stored["integrity_results"]
+    stored = json.loads(bundle_path.read_text(encoding="utf-8"))
+    assert [d["evaluator"]["id"] for d in integrity_documents(stored)] == [
+        "livingproof-run-integrity"
+    ]
     _assert_nothing_added(report, rendered)
 
 

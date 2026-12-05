@@ -3,12 +3,25 @@ import json
 
 import pytest
 
-from compare_integrity import compare_scenario, different, main, scenario_view, view
+from compare_integrity import (
+    compare_on_off,
+    compare_scenario,
+    different,
+    documents_from_bundle,
+    main,
+    scenario_view,
+    view,
+)
 
 
 def _document(percentage, finding, started="2026-11-27T00:00:00Z", version="1.9.0"):
     return {
-        "evaluator": {"id": "example", "version": version, "display_name": "Run Integrity"},
+        "evaluator": {
+            "id": "example",
+            "kind": "integrity",
+            "version": version,
+            "display_name": "Run Integrity",
+        },
         "descriptor": {"version": version, "title": "Run Integrity"},
         "timestamps": {"started_at": started, "completed_at": started},
         "integrity": {
@@ -126,3 +139,66 @@ def test_verdicts_and_report_are_used_together(tmp_path):
         with pytest.raises(SystemExit) as raised:
             main(argv)
         assert raised.value.code == 2
+
+
+# --- Run Integrity is an ordinary evaluator result (capability-verifier v5) ---------------
+
+
+def _collected(root, *, integrity=(), slot=None):
+    """One collected run folder: a scenario result, plus the Run Integrity results given."""
+    scenario = _report()["source_bundle"]["results"][0]["evaluator_results"][0]
+    bundle = {
+        "results": [{"id": "stock-seed-01", "evaluator_results": [scenario, *integrity]}],
+        "assessment": {"runs": [{"run_id": "run-1"}]},
+    }
+    if slot is not None:
+        bundle["assessment"]["integrity_results"] = slot
+    folder = root / "unitree-g1" / "stock"
+    folder.mkdir(parents=True)
+    (folder / "run.json").write_text("{}", encoding="utf-8")
+    (folder / "report.html").write_text("<html></html>", encoding="utf-8")
+    report = {"summaries": [{"grade": "FAIL"}], "source_bundle": bundle}
+    (folder / "report.json").write_text(json.dumps(report), encoding="utf-8")
+    return root
+
+
+def _on_off(tmp_path, on, off):
+    return compare_on_off(
+        _collected(tmp_path / "on", **on), _collected(tmp_path / "off", **off), grade="FAIL"
+    )
+
+
+def test_run_integrity_is_read_from_the_ordinary_evaluator_results():
+    scenario = _report()["source_bundle"]["results"][0]["evaluator_results"][0]
+    placed = _document(80, {"id": "gap"})
+    decoy = _document(10, {"id": "old-slot"})
+    bundle = {
+        "results": [{"id": "r", "evaluator_results": [scenario, placed]}],
+        "assessment": {"integrity_results": {"example": decoy}},
+    }
+    assert documents_from_bundle(bundle) == [placed]
+    assert documents_from_bundle({"results": [{"id": "r"}], "assessment": {}}) == []
+
+
+def test_two_collects_that_differ_only_in_integrity_stamps_are_no_difference(tmp_path, capsys):
+    on = _document(80, {"id": "gap"}, started="2026-11-26T00:00:00Z")
+    off = _document(80, {"id": "gap"}, started="2026-11-27T00:00:00Z")
+    assert _on_off(tmp_path, {"integrity": [on]}, {"integrity": [off]}) == 0
+    assert "no difference" in capsys.readouterr().out
+
+
+def test_a_different_run_integrity_result_is_a_difference(tmp_path, capsys):
+    on = _document(80, {"id": "gap"})
+    off = _document(70, {"id": "gap"})
+    assert _on_off(tmp_path, {"integrity": [on]}, {"integrity": [off]}) == 1
+    assert "Run Integrity differs" in capsys.readouterr().out
+
+
+def test_a_report_with_no_run_integrity_result_is_not_compared_as_equal(tmp_path, capsys):
+    assert _on_off(tmp_path, {}, {}) == 1
+    assert "no Run Integrity result to compare" in capsys.readouterr().out
+
+
+def test_a_result_in_the_old_integrity_slot_is_not_a_run_integrity_result(tmp_path):
+    old = {"example": _document(80, {"id": "gap"})}
+    assert _on_off(tmp_path, {"slot": old}, {"slot": old}) == 1

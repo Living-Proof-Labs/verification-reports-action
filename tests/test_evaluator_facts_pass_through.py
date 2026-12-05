@@ -20,6 +20,7 @@ import re
 
 import test_descriptor_only_evaluators as harness
 from test_descriptor_only_evaluators import _collect, _evaluator_lines, _without_health, loader
+from test_evaluators_run import integrity_documents
 
 __all__ = ["loader"]  # the module fixture, re-exported for pytest
 
@@ -74,7 +75,8 @@ def test_a_result_with_facts_is_accepted_and_stored_unchanged(loader, monkeypatc
     run = _run(loader, monkeypatch, tmp_path, FACTS)
     assert run["failed"] is False
     assessment = run["bundle"]["assessment"]
-    stored = assessment["integrity_results"][RUN_INTEGRITY]
+    (stored,) = integrity_documents(run["bundle"])
+    assert stored["evaluator"]["id"] == RUN_INTEGRITY
     assert stored["descriptor"]["facts"] == FACTS
     assert "integrity_not_run" not in assessment
 
@@ -96,7 +98,7 @@ def test_a_malformed_facts_row_is_refused_and_not_placed(loader, monkeypatch, tm
     bad = [{"state": "pass", "label": "Pins", "detail": "Checked."}]
     run = _run(loader, monkeypatch, tmp_path, bad)
     assessment = run["bundle"]["assessment"]
-    assert "integrity_results" not in assessment
+    assert integrity_documents(run["bundle"]) == []
     not_run = assessment["integrity_not_run"]
     assert not_run["evaluator"] == RUN_INTEGRITY
     assert not_run["job_result"] == "failure"

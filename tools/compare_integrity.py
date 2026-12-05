@@ -3,7 +3,9 @@
 
 The pass/fail check runs livingproof-evaluator-run v1.9.0
 (73176b6bf92067d805aaaa52b947cb5817976788) the previous way and diffs that
-document against ``assessment.integrity_results``. Timestamps and version
+document against the bundle's Run Integrity result. capability-verifier v5 stores that
+result with the ordinary evaluator results: in ``results[].evaluator_results``, found by
+``evaluator.kind == "integrity"``, not in a separate slot. Timestamps and version
 stamps are ignored. The compared view is the run status, the percentage, and
 the findings.
 
@@ -61,12 +63,43 @@ def view(document: dict) -> dict:
     }
 
 
+def is_integrity(document: object) -> bool:
+    evaluator = document.get("evaluator") if isinstance(document, dict) else None
+    return isinstance(evaluator, dict) and evaluator.get("kind") == "integrity"
+
+
+def _evaluator_results(bundle: dict) -> list[tuple[dict, list]]:
+    results = bundle.get("results") if isinstance(bundle.get("results"), list) else []
+    return [
+        (result, result["evaluator_results"])
+        for result in results
+        if isinstance(result, dict) and isinstance(result.get("evaluator_results"), list)
+    ]
+
+
 def documents_from_bundle(bundle: dict) -> list[dict]:
-    assessment = bundle.get("assessment") if isinstance(bundle.get("assessment"), dict) else {}
-    stored = assessment.get("integrity_results")
-    if not isinstance(stored, dict) or not stored:
-        return []
-    return [item for item in stored.values() if isinstance(item, dict)]
+    """Run Integrity results, read like any other evaluator result."""
+    return [
+        document
+        for _, documents in _evaluator_results(bundle)
+        for document in documents
+        if is_integrity(document)
+    ]
+
+
+def results_without_integrity(bundle: dict) -> list:
+    """The bundle's trial results with each Run Integrity result taken out.
+
+    Run Integrity carries timestamps that differ between two collects of the same
+    run, so it is compared on its own, by ``view``, and not with the other results.
+    """
+    results = json.loads(json.dumps(bundle.get("results") or []))
+    for result in results:
+        if isinstance(result, dict) and isinstance(result.get("evaluator_results"), list):
+            result["evaluator_results"] = [
+                document for document in result["evaluator_results"] if not is_integrity(document)
+            ]
+    return results
 
 
 def different(left: dict, right: dict) -> bool:
@@ -265,11 +298,14 @@ def compare_on_off(
         if not isinstance(on_bundle, dict) or not isinstance(off_bundle, dict):
             print(f"{key}: report has no source bundle")
             return 1
-        if on_bundle.get("results") != off_bundle.get("results"):
+        if results_without_integrity(on_bundle) != results_without_integrity(off_bundle):
             print(f"{key}: scenario results differ")
             failed = True
         on_integrity = documents_from_bundle(on_bundle)
         off_integrity = documents_from_bundle(off_bundle)
+        if not on_integrity or not off_integrity:
+            print(f"{key}: a report has no Run Integrity result to compare")
+            failed = True
         if len(on_integrity) != len(off_integrity) or any(
             different(left, right) for left, right in zip(on_integrity, off_integrity)
         ):
@@ -339,7 +375,7 @@ def main(argv: list[str] | None = None) -> int:
     stored = documents_from_bundle(bundle)
     print_view("previous command", previous)
     if len(stored) != 1:
-        print(f"bundle integrity_results has {len(stored)} documents")
+        print(f"bundle has {len(stored)} Run Integrity results, expected 1")
         return 1
     print_view("bundle", stored[0])
     failed = different(previous, stored[0])
