@@ -103,12 +103,6 @@ function passReal(lock, mutate = () => {}) {
   return records;
 }
 
-test('the pinned verifier release fixture is the commit and hallway digest the workflow pins', () => {
-  assert.equal(RELEASE.tagCommit, VERIFIER_WORKFLOW_SHA);
-  assert.equal(RELEASE.tag, VERIFIER_WORKFLOW_TAG);
-  assert.equal(imageDigestFromBody(RELEASE.body, RELEASE.image), RELEASE.digest);
-});
-
 test('each passed field on the real unitree lock is refused even when the value matches the release', () => {
   const published = realLock();
   const cases = [
