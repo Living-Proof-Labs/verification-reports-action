@@ -12,6 +12,16 @@ import test from 'node:test';
 const read = path => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
 const MINIMUM = 'v9.20.0';
 const SEMVER = /^v(\d+)\.(\d+)\.(\d+)$/;
+const SHARED_PRESET = /^github>Living-Proof-Labs\/collaboration-guidelines:renovate-(?:preset|batching)(?:[#/]|$)/i;
+const RELEASED_PRESET = /^github>Living-Proof-Labs\/collaboration-guidelines:renovate-(?:preset|batching\/leaves)#(v(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*))$/;
+
+function presetVersion(renovate) {
+  const entries = (renovate.extends ?? []).filter(entry => SHARED_PRESET.test(entry));
+  assert.equal(entries.length, 1, 'extend the shared preset exactly once');
+  const match = entries[0].match(RELEASED_PRESET);
+  assert.ok(match && match[0] === entries[0], 'pin the baseline or Leaves preset to a released tag');
+  return match[1];
+}
 
 function compare(a, b) {
   const [x, y] = [a, b].map(v => {
@@ -24,12 +34,8 @@ function compare(a, b) {
 }
 
 function references() {
-  const refs = [];
   const renovate = JSON.parse(read('renovate.json'));
-  for (const entry of renovate.extends ?? []) {
-    const m = entry.match(/^github>Living-Proof-Labs\/collaboration-guidelines:renovate-preset#(.+)$/);
-    if (m) refs.push({ where: 'renovate.json extends', version: m[1] });
-  }
+  const refs = [{ where: 'renovate.json extends', version: presetVersion(renovate) }];
   const agents = read('AGENTS.md').match(
     /<!-- renovate: guidelines -->\r?\n\[collaboration-guidelines (v[^\]]+)\]\(https:\/\/github\.com\/Living-Proof-Labs\/collaboration-guidelines\/blob\/(v[^/]+)\/AGENTS\.md\)/
   );
@@ -52,13 +58,33 @@ function references() {
 
 test('renovate.json extends the released shared preset', () => {
   const renovate = JSON.parse(read('renovate.json'));
-  const preset = (renovate.extends ?? []).filter(e => e.includes('collaboration-guidelines:renovate-preset'));
-  assert.equal(preset.length, 1, 'extend the shared preset exactly once');
-  assert.match(preset[0], /#v\d+\.\d+\.\d+$/, 'pin the preset to a released tag, never main');
+  presetVersion(renovate);
   if (renovate.enabledManagers) {
     for (const manager of ['renovate-config', 'github-actions', 'custom.regex']) {
       assert.ok(renovate.enabledManagers.includes(manager), `local enabledManagers must keep ${manager}`);
     }
+  }
+});
+
+test('accepts one exact stable baseline or Leaves preset', () => {
+  const remote = 'github>Living-Proof-Labs/collaboration-guidelines:';
+  const baseline = `${remote}renovate-preset#v9.21.0`;
+  const leaves = `${remote}renovate-batching/leaves#v9.21.0`;
+  for (const entry of [baseline, leaves]) {
+    assert.equal(presetVersion({ extends: ['config:recommended', entry] }), 'v9.21.0');
+  }
+  for (const entries of [[], [baseline, leaves], [leaves, leaves]]) {
+    assert.throws(() => presetVersion({ extends: entries }), /exactly once/);
+  }
+  for (const invalid of [
+    `${remote}renovate-batching/roots#v9.21.0`,
+    `${remote}renovate-batching/leaves#main`,
+    `${remote}renovate-batching/leaves#${'a'.repeat(40)}`,
+    `${remote}renovate-preset#v9.21`,
+    `${remote}renovate-preset#v09.21.0`,
+    `${leaves}\n`,
+  ]) {
+    assert.throws(() => presetVersion({ extends: [invalid] }), /released tag/);
   }
 });
 
