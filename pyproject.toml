@@ -13,16 +13,16 @@ dev = [
   "pytest-timeout>=2.3.1",
   "ruff>=0.8.4",
   # The evaluator contract schemas the mock tests validate against (#147).
-  "livingproof-evaluator==1.16.4",
-  # Locked actionlint wrapper for CI (#173). The package version tracks actionlint 1.7.12.
-  "actionlint-py==1.7.12.25",
+  "livingproof-evaluator>=1.16.4",
+  # actionlint wrapper for CI (#173), locked in uv.lock. 1.7.12.25 tracks actionlint 1.7.12.
+  "actionlint-py>=1.7.12.25",
 ]
 docs = [
-  "zensical==0.0.73",
+  "zensical>=0.0.73",
 ]
 
 [build-system]
-requires = ["hatchling==1.33.0"]
+requires = ["hatchling>=1.33.0"]
 build-backend = "hatchling.build"
 
 # A declaration line for one of this repository's mock evaluators makes the verifier

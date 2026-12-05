@@ -10,7 +10,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import test from 'node:test';
 
 const read = path => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
-const MINIMUM = 'v9.10.6';
+const MINIMUM = 'v9.20.0';
 const SEMVER = /^v(\d+)\.(\d+)\.(\d+)$/;
 
 function compare(a, b) {

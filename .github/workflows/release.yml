@@ -18,8 +18,8 @@ jobs:
       github.event.workflow_run.head_sha == github.sha
     permissions:
       contents: write
-    # Commit of collaboration-guidelines v9.10.6. Issue #4 pins action inputs, not these workflow refs.
-    uses: Living-Proof-Labs/collaboration-guidelines/.github/workflows/semantic-release.yml@4248e137f5dd560902b88c4d799b85347109ec90 # v9.10.6
+    # Commit of collaboration-guidelines v9.20.0. Issue #4 pins action inputs, not these workflow refs.
+    uses: Living-Proof-Labs/collaboration-guidelines/.github/workflows/semantic-release.yml@b472c6b7193056ac1262cc5eccbe6b0f43961d9b # v9.20.0
   post-release:
     needs: release
     if: needs.release.outputs.published == 'true'

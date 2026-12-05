@@ -1,7 +1,7 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "description": "Inherits the shared policy: internal releases on the next bot run, external updates weekly, all updates (majors too) automerge under the required checks. Local manager and lock-maintenance choices are preserved.",
-  "extends": ["github>Living-Proof-Labs/collaboration-guidelines:renovate-preset#v9.10.6"],
+  "extends": ["github>Living-Proof-Labs/collaboration-guidelines:renovate-preset#v9.20.0"],
   "enabledManagers": [
     "renovate-config",
     "github-actions",
@@ -10,24 +10,13 @@
     "npm",
     "pip-compile",
     "custom.regex",
-    "uv"
+    "pep621"
   ],
   "packageRules": [
     {
       "description": "The Unitree G1 smoke pin stays at v2.3.34 so the hallway demo does not drift.",
       "matchFileNames": ["tests/smoke/g1/**"],
       "enabled": false
-    },
-    {
-      "description": "The shared preset does not enable the uv manager. Keep it off for every uv package except actionlint-py.",
-      "matchManagers": ["uv"],
-      "enabled": false
-    },
-    {
-      "description": "A Renovate bump of actionlint-py updates pyproject.toml and uv.lock with no hand edit (#173).",
-      "matchManagers": ["uv"],
-      "matchPackageNames": ["actionlint-py"],
-      "enabled": true
     }
   ]
 }
