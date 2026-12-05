@@ -5,6 +5,7 @@ import test from 'node:test';
 import { parseToml, VERIFIER_WORKFLOW_TAG } from '../src/definitions.mjs';
 import { checkPin, collectPins, ignoredEvaluatorNotice, resolvedTrialInputs } from '../src/provenance.mjs';
 import { imageDigestFromBody } from '../src/github-provenance.mjs';
+import { verifierRelease } from './verifier-release.mjs';
 
 // Commits and digests recorded from a read-only live resolve on 2026-11-24.
 // The release notes of worlds v1.4.0 and specs v2.3.0
@@ -49,9 +50,7 @@ function evidenceFor(pin, recorded) {
   };
 }
 
-const VERIFIER_RELEASE = JSON.parse(
-  readFileSync(new URL('./fixtures/releases/capability-verifier-v5.0.3.json', import.meta.url), 'utf8')
-);
+const VERIFIER_RELEASE = verifierRelease();
 
 function dropPassedFields(lock) {
   const copy = structuredClone(lock);

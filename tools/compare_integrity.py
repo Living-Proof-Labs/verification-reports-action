@@ -107,6 +107,13 @@ def _evaluator_id(document: dict) -> object:
     return evaluator.get("id") if isinstance(evaluator, dict) else None
 
 
+def paired_documents(documents: list[dict], evaluator_id: object) -> list[dict]:
+    """Every result from the evaluator with this id. A result with no id pairs with nothing."""
+    if evaluator_id is None:
+        return []
+    return [document for document in documents if _evaluator_id(document) == evaluator_id]
+
+
 def different(left: dict, right: dict) -> bool:
     return view(left) != view(right)
 
@@ -382,30 +389,38 @@ def main(argv: list[str] | None = None) -> int:
     if not stored:
         print("bundle has no Run Integrity result; at least one is required")
         return 1
-    # A run may carry several Run Integrity results. The one compared is the result of the
-    # evaluator the previous command ran, matched by evaluator.id.
+    # A run may carry several Run Integrity results. The ones compared are the results of the
+    # evaluator the previous command ran, matched by evaluator.id: every one of them is
+    # compared, and a result with no evaluator.id is never paired with another that has none.
     previous_id = _evaluator_id(previous)
-    same = [document for document in stored if _evaluator_id(document) == previous_id]
+    if previous_id is None:
+        print(
+            "the previous command's result names no evaluator.id, so no bundle result can be "
+            "matched to it"
+        )
+        return 1
+    same = paired_documents(stored, previous_id)
     if not same:
         print(
             f"bundle has {len(stored)} Run Integrity results and none from evaluator "
             f"{previous_id!r}; at least one is required"
         )
         return 1
-    stored = same
-    print_view("bundle", stored[0])
-    failed = different(previous, stored[0])
-    if failed:
-        print("difference: status, percentage, or findings")
-    else:
+    failed = False
+    for index, document in enumerate(same, start=1):
+        print_view(f"bundle ({index} of {len(same)})", document)
+        if different(previous, document):
+            failed = True
+            print(f"difference in bundle result {index}: status, percentage, or findings")
+    if not failed:
         print("no difference")
     if args.baseline is not None:
         baseline_doc = json.loads(args.baseline.read_text(encoding="utf-8"))
         if "assessment" in baseline_doc:
-            baseline_docs = documents_from_bundle(baseline_doc)
+            baseline_docs = paired_documents(documents_from_bundle(baseline_doc), previous_id)
             baseline_doc = baseline_docs[0] if baseline_docs else {}
         print_view("baseline (version change, not a pass/fail)", baseline_doc)
-        if different(stored[0], baseline_doc):
+        if any(different(document, baseline_doc) for document in same):
             print("version change: the baseline view differs")
         else:
             print("version change: none")
