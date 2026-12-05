@@ -202,3 +202,49 @@ def test_a_report_with_no_run_integrity_result_is_not_compared_as_equal(tmp_path
 def test_a_result_in_the_old_integrity_slot_is_not_a_run_integrity_result(tmp_path):
     old = {"example": _document(80, {"id": "gap"})}
     assert _on_off(tmp_path, {"slot": old}, {"slot": old}) == 1
+
+
+# --- one bundle against the previous command: several Run Integrity results are allowed ----
+
+
+def _against_previous(tmp_path, monkeypatch, stored):
+    import compare_integrity
+
+    previous = _document(80, {"id": "gap"})
+    monkeypatch.setattr(compare_integrity, "checkout", lambda dest: dest)
+    monkeypatch.setattr(compare_integrity, "run_previous", lambda *args: previous)
+    bundle = tmp_path / "bundle.json"
+    bundle.write_text(
+        json.dumps({"results": [{"id": "r", "evaluator_results": stored}], "assessment": {}}),
+        encoding="utf-8",
+    )
+    evidence = tmp_path / "evidence.json"
+    evidence.write_text("{}", encoding="utf-8")
+    return main(["--evidence", str(evidence), "--bundle", str(bundle)])
+
+
+def _other_integrity(percentage):
+    document = _document(percentage, {"id": "other"})
+    document["evaluator"]["id"] = "another-integrity"
+    return document
+
+
+def test_a_bundle_with_several_run_integrity_results_is_compared_on_the_same_evaluator(
+    tmp_path, monkeypatch
+):
+    stored = [_other_integrity(10), _document(80, {"id": "gap"})]
+    assert _against_previous(tmp_path, monkeypatch, stored) == 0
+
+
+def test_the_same_evaluators_changed_result_is_still_a_difference_among_several(
+    tmp_path, monkeypatch
+):
+    stored = [_other_integrity(80), _document(70, {"id": "gap"})]
+    assert _against_previous(tmp_path, monkeypatch, stored) == 1
+
+
+def test_a_bundle_with_no_run_integrity_result_or_none_from_that_evaluator_fails(
+    tmp_path, monkeypatch
+):
+    assert _against_previous(tmp_path, monkeypatch, []) == 1
+    assert _against_previous(tmp_path, monkeypatch, [_other_integrity(80)]) == 1

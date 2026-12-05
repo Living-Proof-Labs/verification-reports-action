@@ -102,6 +102,11 @@ def results_without_integrity(bundle: dict) -> list:
     return results
 
 
+def _evaluator_id(document: dict) -> object:
+    evaluator = document.get("evaluator") if isinstance(document, dict) else None
+    return evaluator.get("id") if isinstance(evaluator, dict) else None
+
+
 def different(left: dict, right: dict) -> bool:
     return view(left) != view(right)
 
@@ -374,9 +379,20 @@ def main(argv: list[str] | None = None) -> int:
     bundle = json.loads(args.bundle.read_text(encoding="utf-8"))
     stored = documents_from_bundle(bundle)
     print_view("previous command", previous)
-    if len(stored) != 1:
-        print(f"bundle has {len(stored)} Run Integrity results, expected 1")
+    if not stored:
+        print("bundle has no Run Integrity result; at least one is required")
         return 1
+    # A run may carry several Run Integrity results. The one compared is the result of the
+    # evaluator the previous command ran, matched by evaluator.id.
+    previous_id = _evaluator_id(previous)
+    same = [document for document in stored if _evaluator_id(document) == previous_id]
+    if not same:
+        print(
+            f"bundle has {len(stored)} Run Integrity results and none from evaluator "
+            f"{previous_id!r}; at least one is required"
+        )
+        return 1
+    stored = same
     print_view("bundle", stored[0])
     failed = different(previous, stored[0])
     if failed:

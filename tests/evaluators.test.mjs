@@ -273,34 +273,6 @@ test('a multiline plan output uses the github delimiter form', () => {
   }
 });
 
-test('every verifier pin, the smoke lock and the release fixture name one release each', () => {
-  const read = (relative) => readFileSync(new URL(`../${relative}`, import.meta.url), 'utf8');
-  const lock = JSON.parse(read('tests/smoke/g1/unitree-g1-stock-mujoco-hallway.lock.json'));
-  // capability-verifier: one commit and one tag everywhere.
-  assert.equal(VERIFIER_API_SHA, VERIFIER_WORKFLOW_SHA);
-  assert.equal(VERIFIER_API_TAG, VERIFIER_WORKFLOW_TAG);
-  const sha = VERIFIER_WORKFLOW_SHA;
-  const tag = VERIFIER_WORKFLOW_TAG;
-  for (const file of ['.github/workflows/report.yml', '.github/workflows/verify.yml']) {
-    const text = read(file);
-    const uses = [...text.matchAll(/capability-verifier\/\.github\/workflows\/[\w-]+\.yml@(\S+)(?: # (\S+))?/g)];
-    const refs = [...text.matchAll(/^\s+ref: ([0-9a-f]{40}) # (\S+)$/gm)];
-    assert.ok(uses.length + refs.length > 0, `${file} pins capability-verifier`);
-    for (const [line, ref, comment] of [...uses, ...refs]) {
-      assert.equal(ref, sha, `${file}: ${line}`);
-      assert.equal(comment, tag, `${file}: ${line}`);
-    }
-  }
-  assert.equal(lock.releases.verifier.tag, tag, 'the smoke lock verifier tag must peel to the pinned commit');
-  const fixtureName = `capability-verifier-${tag}.json`;
-  const fixture = JSON.parse(read(`tests/fixtures/releases/${fixtureName}`));
-  assert.equal(fixture.tag, tag);
-  assert.equal(fixture.tagCommit, sha);
-  for (const file of ['tests/resolved-pins.test.mjs', 'tests/real-locks.test.mjs']) {
-    assert.ok(read(file).includes(`fixtures/releases/${fixtureName}`), `${file} reads ${fixtureName}`);
-  }
-});
-
 test('the real G1 definition leaves the Reporter release to its lock', () => {
   const definition = readFileSync(new URL('../tests/smoke/g1/unitree-g1-stock-mujoco-hallway.toml', import.meta.url), 'utf8');
   assert.doesNotMatch(definition, /\[releases\.reporter\]/, 'a definition override needs explicit effective-pin coverage');

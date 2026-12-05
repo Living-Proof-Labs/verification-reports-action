@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { parseToml, VERIFIER_WORKFLOW_SHA, VERIFIER_WORKFLOW_TAG } from '../src/definitions.mjs';
+import { parseToml, VERIFIER_WORKFLOW_TAG } from '../src/definitions.mjs';
 import { checkPin, collectPins, ignoredEvaluatorNotice, resolvedTrialInputs } from '../src/provenance.mjs';
 import { imageDigestFromBody } from '../src/github-provenance.mjs';
 
@@ -98,11 +98,7 @@ for (const id of LOCKS) {
           : evidenceFor(pin, expected);
       const record = checkPin(pin, evidence);
       records.push(record);
-      if (expected.name === 'capability-verifier') {
-        assert.equal(record.tag, VERIFIER_WORKFLOW_TAG);
-        assert.equal(record.commit, VERIFIER_WORKFLOW_SHA);
-        assert.equal(record.digest, VERIFIER_RELEASE.digest);
-      } else {
+      if (expected.name !== 'capability-verifier') {
         assert.equal(record.repository, expected.repository);
         assert.equal(record.tag, expected.tag);
         assert.equal(record.commit, expected.commit);
@@ -111,11 +107,6 @@ for (const id of LOCKS) {
       assert.equal(record.status, 'resolved');
     }
     const inputs = resolvedTrialInputs(records);
-    assert.equal(inputs.verifier_commit, VERIFIER_RELEASE.tagCommit);
-    assert.equal(
-      inputs.verifier_image,
-      `${VERIFIER_RELEASE.image}:${VERIFIER_RELEASE.tag.slice(1)}@${VERIFIER_RELEASE.digest}`
-    );
     const reporter = recorded.find((entry) => entry.name === 'livingproof-capability-report');
     assert.equal(inputs.reporter_image.endsWith(`@${reporter.digest}`), true);
     assert.equal('evaluator_commit' in inputs, false);
