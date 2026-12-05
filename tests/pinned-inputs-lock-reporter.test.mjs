@@ -199,9 +199,11 @@ test("a page carrying the verifier's integrity line: the Action does not carry t
   try {
     const drawn = drawnWithRunIntegrity(work);
     const clean = drawn['report.html'];
-    const verdict = /<p class='stored-status'>Stored overall status: [A-Z_]+<\/p>/;
-    assert.match(clean, verdict);
-    const carrying = clean.replace(verdict, (found) => `${found}${INTEGRITY_LINE}`);
+    // The reporter no longer draws the stored-status paragraph the verifier used to place its line
+    // after, so the line goes at the top of the page's main section.
+    const anchor = /<main class='wrap'>/;
+    assert.match(clean, anchor);
+    const carrying = clean.replace(anchor, (found) => `${found}${INTEGRITY_LINE}`);
     assert.notEqual(carrying, clean);
     const { directory } = assembleWithLockImage(work, { ...drawn, 'report.html': carrying });
     const after = readFileSync(path.join(directory, 'report.html'), 'utf8');

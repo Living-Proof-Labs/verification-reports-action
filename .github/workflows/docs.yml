@@ -76,23 +76,25 @@ jobs:
           test "$CANDIDATE_RESULT" = success
           test -n "$MANUAL_VERSION"
           test -n "$CANDIDATE_COMMIT"
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
           fetch-depth: 0
-      - uses: astral-sh/setup-uv@d4b2f3b6ecc6e67c4457f6d3e41ec42d3d0fcb86 # v5.4.2
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
-          version: "0.12.23"
-          python-version: "3.12.14"
+          version: "0.13.13"
+          python-version: "3.12.16"
+      # setup-uv v10 only sets UV_PYTHON; docs:setup runs uv with --no-python-downloads.
+      - run: uv python install "$UV_PYTHON"
       - uses: go-task/setup-task@a00fbb05ce67b35648be3c78cbc9fd85354c757e # v2.2.0
         with:
-          version: "3.54.0"
+          version: "3.55.0"
       - run: task -t Taskfile.runtime.yml docs:setup
       - run: task -t Taskfile.runtime.yml docs:test
       - run: task -t Taskfile.runtime.yml docs:build
       - run: task -t Taskfile.runtime.yml docs:verify
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         id: preview
         with:
           name: docs-${{ github.event.pull_request.head.sha || github.sha }}
@@ -182,18 +184,20 @@ jobs:
               raise SystemExit('Missing published stable GitHub Release')
           print('Verified published release', tag, commit)
           PYCODE
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ inputs.release_commit }}
           persist-credentials: false
           fetch-depth: 0
-      - uses: astral-sh/setup-uv@d4b2f3b6ecc6e67c4457f6d3e41ec42d3d0fcb86 # v5.4.2
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
-          version: "0.12.23"
-          python-version: "3.12.14"
+          version: "0.13.13"
+          python-version: "3.12.16"
+      # setup-uv v10 only sets UV_PYTHON; docs:setup runs uv with --no-python-downloads.
+      - run: uv python install "$UV_PYTHON"
       - uses: go-task/setup-task@a00fbb05ce67b35648be3c78cbc9fd85354c757e # v2.2.0
         with:
-          version: "3.54.0"
+          version: "3.55.0"
       - run: task -t Taskfile.runtime.yml docs:setup
       - run: task -t Taskfile.runtime.yml docs:build
       - run: task -t Taskfile.runtime.yml docs:verify
@@ -201,7 +205,7 @@ jobs:
       # The mock robot smoke stays in Verify and is not published.
       # docs:verify stays on the manual pages; the reports tree is added afterwards.
       - name: Download the released G1 report
-        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: g1-verification-report
           path: artifacts/g1-smoke-report
@@ -233,7 +237,7 @@ jobs:
         env:
           G1_STATUS: ${{ steps.g1-site.outcome }}
         run: python3 tools/require_reports.py check artifacts/site/reports
-      - uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa # v3.0.1
+      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
           path: artifacts/site
           # GitHub clamps this to the repository or organization maximum.
@@ -297,7 +301,7 @@ jobs:
           print('Verified published release', tag, commit)
           PYCODE
       - id: deployment
-        uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e # v4.0.5
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
   smoke:
     name: Published documentation smoke
     needs: deploy
@@ -307,7 +311,7 @@ jobs:
     permissions:
       contents: read
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ inputs.release_commit }}
           persist-credentials: false

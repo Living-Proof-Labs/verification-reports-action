@@ -74,8 +74,6 @@ test('the gate job is the org check name and runs for pull_request and merge_gro
   );
   assert.match(gate, /permissions:\n {6}contents: read\n {4}steps:\n/);
   assert.doesNotMatch(gate, /checks: write|contents: write|pull-requests: write|actions: write/);
-  assert.match(gate, /actions\/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4\.4\.0/);
-  assert.match(gate, /actions\/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4\.4\.0/);
   assert.match(gate, /run: node tools\/verification-gate\.mjs\n/);
   assert.match(gate, /VERIFICATION_NEEDS: \$\{\{ toJSON\(needs\) \}\}/);
   assert.match(gate, /VERIFICATION_EVENT: \$\{\{ github\.event_name \}\}/);

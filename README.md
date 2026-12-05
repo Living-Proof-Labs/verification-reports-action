@@ -70,8 +70,8 @@ The smoke reads [`evaluators.yml`](https://github.com/Living-Proof-Labs/verifica
 Excerpt from `evaluators.yml`:
 
 ```yaml
-- Living-Proof-Labs/livingproof-evaluator-scenario@v1.6.0/livingproof-evaluator.json
-- Living-Proof-Labs/livingproof-evaluator-run@v1.9.2/livingproof-evaluator.json
+- Living-Proof-Labs/livingproof-evaluator-scenario@v1.11.15/livingproof-evaluator.json
+- Living-Proof-Labs/livingproof-evaluator-run@v1.14.14/livingproof-evaluator.json
 ```
 
 The hallway definition is [`tests/smoke/g1/unitree-g1-stock-mujoco-hallway.toml`](https://github.com/Living-Proof-Labs/verification-reports-action/blob/main/tests/smoke/g1/unitree-g1-stock-mujoco-hallway.toml), with its lock at [`unitree-g1-stock-mujoco-hallway.lock.json`](https://github.com/Living-Proof-Labs/verification-reports-action/blob/main/tests/smoke/g1/unitree-g1-stock-mujoco-hallway.lock.json).
@@ -172,7 +172,7 @@ After `Verify` succeeds for a push to `main`, `Release` runs. The `release` job 
 
 ### Development
 
-Prerequisites: Node.js 22+, Python 3.12, [uv](https://docs.astral.sh/uv/), and [Task](https://taskfile.dev/) 3.54.0.
+Prerequisites: Node.js 22+, Python 3.12, [uv](https://docs.astral.sh/uv/), and [Task](https://taskfile.dev/) 3.55.0.
 
 ```sh
 task setup

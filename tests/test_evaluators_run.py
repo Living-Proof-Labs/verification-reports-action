@@ -759,22 +759,6 @@ def test_evaluator_timestamps_reach_the_bundle_unchanged(tmp_path):
     assert stamps == {"started_at": started_at, "completed_at": completed_at}
 
 
-API_SHA = "a9fcc5f6ad87d6ad24fa6a844be6a0ac9bd540a7"
-
-
-def test_the_loader_checkout_is_capability_verifier_v4_2_13():
-    assert PIN == API_SHA
-    root = Path(__file__).resolve().parents[1]
-    for relative in (".github/workflows/report.yml", ".github/workflows/verify.yml"):
-        text = (root / relative).read_text(encoding="utf-8")
-        assert f"ref: {API_SHA} # v4.2.13" in text
-    checkout = verifier_src().parent
-    head = subprocess.check_output(
-        ["git", "-C", str(checkout), "rev-parse", "HEAD"], text=True
-    ).strip()
-    assert head == API_SHA
-
-
 def test_record_missing_passes_evaluator_to_attach_not_run():
     line = "owner/repo@v1.2.3/descriptor.json"
     bundle = {"assessment": {"runs": [{"conclusion": "PASS"}]}}

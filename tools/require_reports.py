@@ -10,9 +10,10 @@ from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import urlsplit
 
-# The reporter's site pages (livingproof_capability_report.site) emit exactly one of these
-# class attributes per grade badge.
-GRADE_BADGE = re.compile(r'class="badge badge-(?:pass|fail|warn|muted)"')
+# The reporter's site index (livingproof_capability_report.site) links each scenario card to its
+# latest report. The reporter in livingproof image 2.8.5 (capability-report 5.0.54) no longer
+# draws a grade badge on the card, so the card link shows the G1 report is on the index.
+G1_REPORT_CARD = re.compile(r'href="(?:g1/)?unitree-g1/[^"]+/latest/"')
 FIXTURE_SEGMENTS = ("fixture-scenario-stock", "fixture-hallway-stock")
 FIXTURE_PHRASE = "this repository's fixture"
 TEXT_SUFFIXES = {".html", ".md", ".txt", ".json", ".css", ".js"}
@@ -342,7 +343,7 @@ def require_published(reports: Path, g1_status: str, repository: str | None = No
     if g1_status != "success":
         raise SystemExit(f"refused site build: g1={g1_status}")
     index = (reports / "index.html").read_text(encoding="utf-8")
-    if "unitree-g1" not in index or GRADE_BADGE.search(index) is None:
+    if "unitree-g1" not in index or G1_REPORT_CARD.search(index) is None:
         raise SystemExit("public index is missing the G1 report")
     if problems := fixture_problems(reports):
         raise SystemExit(problems[0])
@@ -373,7 +374,7 @@ def require_g1_build(reports: Path, status: str, repository: str | None = None) 
     if status != "success":
         raise SystemExit(f"refused site build: {status}")
     index = (reports / "index.html").read_text(encoding="utf-8")
-    if "unitree-g1" not in index or GRADE_BADGE.search(index) is None:
+    if "unitree-g1" not in index or G1_REPORT_CARD.search(index) is None:
         raise SystemExit("G1 site output is missing the expected report")
     if problems := run_page_problems(reports, repository=repository):
         raise SystemExit(problems[0])

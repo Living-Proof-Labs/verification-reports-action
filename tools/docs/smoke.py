@@ -65,7 +65,7 @@ def check(base, commit, version=None):
     except OSError as exc:
         raise ValueError("Missing published reports section") from exc
     if "unitree-g1" not in reports or not re.search(
-        r'class="badge badge-(?:pass|fail|warn|muted)"', reports
+        r'href="(?:g1/)?unitree-g1/[^"]+/latest/"', reports
     ):
         raise ValueError("Missing published G1 reports section")
     for name in ("fixture-scenario-stock", "fixture-hallway-stock"):
