@@ -19,7 +19,7 @@ jobs:
     permissions:
       contents: write
     # Commit of collaboration-guidelines v9.21.0. Issue #4 pins action inputs, not these workflow refs.
-    uses: Living-Proof-Labs/collaboration-guidelines/.github/workflows/semantic-release.yml@f5b701c5d4dcad7c51f48bc8b4e5544e04a5b7d0 # v9.21.0
+    uses: Living-Proof-Labs/collaboration-guidelines/.github/workflows/semantic-release.yml@464e33533e157a67215b7c588b202729310cd6c4 # v9.21.1
   post-release:
     needs: release
     if: needs.release.outputs.published == 'true'
