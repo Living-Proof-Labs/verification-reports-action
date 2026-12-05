@@ -11,8 +11,8 @@ from pathlib import Path
 
 import pytest
 
-import evaluators_run
 import require_reports
+import site_media
 
 
 @pytest.fixture(autouse=True)
@@ -159,7 +159,7 @@ def _links(tmp_path: Path) -> Path:
 def _resolve(tmp_path: Path, prefix: str) -> list[dict]:
     out = tmp_path / "out"
     out.mkdir()
-    resolved = evaluators_run.site_evidence_links(
+    resolved = site_media.site_evidence_links(
         _links(tmp_path), tmp_path / "dl", prefix, "stock", out
     )
     return json.loads(resolved.read_text(encoding="utf-8"))["links"]

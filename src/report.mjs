@@ -192,7 +192,7 @@ function pinnedInputsRender(directory, work, image) {
       ],
     ];
   }
-  // Same shape as evaluators_run.py: the image's entrypoint is the reporter CLI; run it
+  // Same shape as site_media.py: the image's entrypoint is the reporter CLI; run it
   // as this user so the collect job can read what it writes under /out.
   const uid = typeof process.getuid === 'function' ? process.getuid() : 0;
   const gid = typeof process.getgid === 'function' ? process.getgid() : 0;

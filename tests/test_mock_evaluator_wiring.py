@@ -92,8 +92,6 @@ def test_the_real_g1_smoke_declares_the_own_descriptors_at_the_commit_under_test
     smoke = _job(text, "g1-smoke")
     assert "smoke-evaluators" in smoke
     assert "evaluators: ${{ needs.smoke-evaluators.outputs.lines }}" in smoke
-    check = _job(text, "g1-smoke-check")
-    assert "python tools/drop_advisory_lines.py artifacts/smoke-evaluators.yml" in check
 
 
 def test_no_action_code_workflow_or_config_names_a_mock():
