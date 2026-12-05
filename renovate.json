@@ -10,24 +10,13 @@
     "npm",
     "pip-compile",
     "custom.regex",
-    "uv"
+    "pep621"
   ],
   "packageRules": [
     {
       "description": "The Unitree G1 smoke pin stays at v2.3.34 so the hallway demo does not drift.",
       "matchFileNames": ["tests/smoke/g1/**"],
       "enabled": false
-    },
-    {
-      "description": "The shared preset does not enable the uv manager. Keep it off for every uv package except actionlint-py.",
-      "matchManagers": ["uv"],
-      "enabled": false
-    },
-    {
-      "description": "A Renovate bump of actionlint-py updates pyproject.toml and uv.lock with no hand edit (#173).",
-      "matchManagers": ["uv"],
-      "matchPackageNames": ["actionlint-py"],
-      "enabled": true
     }
   ]
 }

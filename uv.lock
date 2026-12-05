@@ -58,11 +58,11 @@ wheels = [
 
 [[package]]
 name = "livingproof-evaluator"
-version = "1.16.4"
+version = "1.17.13"
 source = { registry = "https://pypi.org/simple" }
-sdist = { url = "https://files.pythonhosted.org/packages/7f/68/2470a19643c491b630e7e2a704cdcaf6bef6ea5ebe23f43a7dc694c19800/livingproof_evaluator-1.16.4.tar.gz", hash = "sha256:734aaa5eeeec2d24004729ed55f9d09e0abeeb31994cf39e7f83b91dfa0f443f", size = 296886, upload-time = "2026-12-02T11:24:20.719Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/2f/25/e297df4d6d13ce374502f36c3da247b56b7574df3d4e0c3fb1faf98e4d20/livingproof_evaluator-1.17.13.tar.gz", hash = "sha256:f032cb7e200d3dd6b540fa59e52e927c419bc6fc0ebf5a0ec439449e43dc9d72", size = 301481, upload-time = "2026-12-05T04:39:55.806Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/1b/7c/f4224a84f2d99ae3fe54843bbf6ca82d06cd314da9fa0f242d21fe56a6ac/livingproof_evaluator-1.16.4-py3-none-any.whl", hash = "sha256:a8f10951c320e1e97c9b41f1cf93c74558a01ea5d8e444f5f13cfa6d4190a17a", size = 45488, upload-time = "2026-12-02T11:24:19.634Z" },
+    { url = "https://files.pythonhosted.org/packages/b8/b9/05ea25bf46b1cad86390a8cad82e3850c213a48b44231ad91a6ebfa7ef1a/livingproof_evaluator-1.17.13-py3-none-any.whl", hash = "sha256:2ff95c6c821e2b4a156e787591efa06be3d61d30efa515e419b94605e23e04ac", size = 214986, upload-time = "2026-12-05T04:39:54.27Z" },
 ]
 
 [[package]]
@@ -437,13 +437,13 @@ docs = [
 
 [package.metadata.requires-dev]
 dev = [
-    { name = "actionlint-py", specifier = "==1.7.12.25" },
-    { name = "livingproof-evaluator", specifier = "==1.16.4" },
+    { name = "actionlint-py", specifier = ">=1.7.12.25" },
+    { name = "livingproof-evaluator", specifier = ">=1.16.4" },
     { name = "pytest", specifier = ">=8.3.4" },
     { name = "pytest-timeout", specifier = ">=2.3.1" },
     { name = "ruff", specifier = ">=0.8.4" },
 ]
-docs = [{ name = "zensical", specifier = "==0.0.73" }]
+docs = [{ name = "zensical", specifier = ">=0.0.73" }]
 
 [[package]]
 name = "zensical"

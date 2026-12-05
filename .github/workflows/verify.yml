@@ -120,8 +120,8 @@ jobs:
     if: github.event_name == 'pull_request' && github.base_ref == 'main'
     permissions:
       contents: read
-    # Commit of collaboration-guidelines v9.10.6. Issue #4 pins action inputs, not these workflow refs.
-    uses: Living-Proof-Labs/collaboration-guidelines/.github/workflows/semantic-release-candidate.yml@4248e137f5dd560902b88c4d799b85347109ec90 # v9.10.6
+    # Commit of collaboration-guidelines v9.20.0. Issue #4 pins action inputs, not these workflow refs.
+    uses: Living-Proof-Labs/collaboration-guidelines/.github/workflows/semantic-release-candidate.yml@f5b701c5d4dcad7c51f48bc8b4e5544e04a5b7d0 # v9.21.0
   action-smoke:
     name: Mock robot smoke
     needs: version
