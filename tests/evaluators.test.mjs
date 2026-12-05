@@ -242,7 +242,7 @@ test('removing the Scenario line removes it from what both trial workflows are g
   }
 });
 
-test('pins name capability-verifier v4.2.13 and the reporter v4.0.11', () => {
+test('pins name capability-verifier v4.2.13', () => {
   const report = readFileSync(new URL('../.github/workflows/report.yml', import.meta.url), 'utf8');
   const verify = readFileSync(new URL('../.github/workflows/verify.yml', import.meta.url), 'utf8');
   const lock = JSON.parse(readFileSync(new URL('./smoke/g1/unitree-g1-stock-mujoco-hallway.lock.json', import.meta.url), 'utf8'));
@@ -255,8 +255,6 @@ test('pins name capability-verifier v4.2.13 and the reporter v4.0.11', () => {
   assert.match(report, new RegExp(`scenario\\.yml@${sha} # v4\\.2\\.13`));
   assert.match(report, new RegExp(`ref: ${VERIFIER_API_SHA} # v4\\.2\\.13`));
   assert.match(verify, new RegExp(`ref: ${VERIFIER_API_SHA} # v4\\.2\\.13`));
-  assert.equal(lock.releases.reporter.tag, 'v4.0.11');
-  assert.equal(lock.releases.reporter.commit, 'c7c9f350bcd74376aab97d8e1a74a4466114a3dd');
   assert.equal(lock.releases.verifier.tag, 'v4.2.13');
 });
 
@@ -327,4 +325,20 @@ test('every verifier pin, the smoke lock and the release fixture name one releas
 test('the real G1 definition leaves the Reporter release to its lock', () => {
   const definition = readFileSync(new URL('../tests/smoke/g1/unitree-g1-stock-mujoco-hallway.toml', import.meta.url), 'utf8');
   assert.doesNotMatch(definition, /\[releases\.reporter\]/, 'a definition override needs explicit effective-pin coverage');
+});
+
+// #187: the smoke run's report.json is drawn by the lock's reporter image. 5.0.51 is the first
+// capability-report release the issue asks the Action to run. A floor, not an exact pin, so a
+// later reporter release moves the lock without touching this test.
+test('the smoke lock runs capability-report 5.0.51 or later', () => {
+  const lock = JSON.parse(readFileSync(new URL('./smoke/g1/unitree-g1-stock-mujoco-hallway.lock.json', import.meta.url), 'utf8'));
+  const { repository, tag, commit } = lock.releases.reporter;
+  assert.equal(repository, 'Living-Proof-Labs/livingproof-capability-report');
+  const match = /^v(\d+)\.(\d+)\.(\d+)$/.exec(tag);
+  assert.ok(match, `reporter tag ${tag} is a full vX.Y.Z release tag`);
+  const version = match.slice(1).map(Number);
+  const floor = [5, 0, 51];
+  const cmp = version.findIndex((part, i) => part !== floor[i]);
+  assert.ok(cmp === -1 || version[cmp] > floor[cmp], `reporter ${tag} is older than v5.0.51`);
+  assert.match(commit, /^[0-9a-f]{40}$/);
 });
