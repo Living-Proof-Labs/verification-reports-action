@@ -85,6 +85,8 @@ jobs:
         with:
           version: "0.13.13"
           python-version: "3.12.16"
+      # setup-uv v10 only sets UV_PYTHON; docs:setup runs uv with --no-python-downloads.
+      - run: uv python install "$UV_PYTHON"
       - uses: go-task/setup-task@a00fbb05ce67b35648be3c78cbc9fd85354c757e # v2.2.0
         with:
           version: "3.55.0"
@@ -191,6 +193,8 @@ jobs:
         with:
           version: "0.13.13"
           python-version: "3.12.16"
+      # setup-uv v10 only sets UV_PYTHON; docs:setup runs uv with --no-python-downloads.
+      - run: uv python install "$UV_PYTHON"
       - uses: go-task/setup-task@a00fbb05ce67b35648be3c78cbc9fd85354c757e # v2.2.0
         with:
           version: "3.55.0"
