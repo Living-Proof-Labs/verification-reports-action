@@ -44,7 +44,7 @@ jobs:
           [[ "$tag" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]
           echo "version=${tag#v}" >> "$GITHUB_OUTPUT"
       - if: ${{ steps.release.outputs.version != '' }}
-        uses: Living-Proof-Labs/.github/actions/post-release-check@a181404a0adb9832aa5a91b37e4a9433923482e2 # v1.6.0
+        uses: Living-Proof-Labs/.github/actions/post-release-check@3bca83a6f3ecfb843f8261cbbc7f57c4e7331630 # v1.7.1
         with:
           checkout: 'false'
           version: ${{ steps.release.outputs.version }}
