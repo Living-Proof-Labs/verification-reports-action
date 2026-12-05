@@ -377,10 +377,6 @@ test('the mock smoke and the real G1 smoke are both required, and their artifact
       step.with?.name === '${{ inputs.artifact-name }}',
   );
   assert.equal(reportUpload.with.name, '${{ inputs.artifact-name }}');
-  const declarationFailure = collectSteps.find(
-    (step) => step.name === 'Fail when an evaluator declaration produced no provenance',
-  );
-  assert.ok(collectSteps.indexOf(declarationFailure) > collectSteps.indexOf(reportUpload));
   const planArtifactName =
     "${{ inputs.artifact-name == 'verification-report' && 'verification-plan' || format('{0}-plan', inputs.artifact-name) }}";
   const planSteps = ['plan', 'fixture', 'collect'].flatMap((jobName) =>

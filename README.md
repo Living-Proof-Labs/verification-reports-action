@@ -70,7 +70,7 @@ The smoke reads [`evaluators.yml`](https://github.com/Living-Proof-Labs/verifica
 Excerpt from `evaluators.yml`:
 
 ```yaml
-- Living-Proof-Labs/livingproof-evaluator-scenario@v1.11.15/livingproof-evaluator.json
+- Living-Proof-Labs/livingproof-evaluator-scenario@v1.12.0/livingproof-evaluator.json
 - Living-Proof-Labs/livingproof-evaluator-run@v1.14.14/livingproof-evaluator.json
 ```
 

@@ -29,8 +29,8 @@ export function parseEvaluatorList(text) {
 
 export function evaluatorsDeclaration(text) {
   const lines = parseEvaluatorList(text);
-  // capability-verifier v3 reads an empty input as no evaluators. A comment-only
-  // input is refused, and the collect job does not call the loader for either.
+  // capability-verifier reads an empty input as no evaluators. A comment-only
+  // input is refused, and the collect job re-renders nothing for either.
   if (lines.length === 0) return { lines, input: '', run: false };
   return { lines, input: lines.join('\n'), run: true };
 }

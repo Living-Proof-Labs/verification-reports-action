@@ -539,7 +539,7 @@ test('a tag bump that leaves the lock commit and digest fails before a plan is w
     assert.equal(scenario[0].verifier_commit, COMMIT);
     assert.equal(
       scenario[0].verifier_image,
-      `ghcr.io/living-proof-labs/capability-verifier-hallway:${VERIFIER_WORKFLOW_TAG.slice(1)}@${IMAGE}`
+      `ghcr.io/living-proof-labs/capability-verifier:${VERIFIER_WORKFLOW_TAG.slice(1)}@${IMAGE}`
     );
     assert.equal('evaluator_commit' in scenario[0], false);
     await assert.rejects(

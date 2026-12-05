@@ -28,17 +28,15 @@
   "customManagers": [
     {
       "customType": "regex",
-      "description": "Every capability-verifier site the GitHub Actions manager does not read: the SHA and tag constants in src/definitions.mjs, the verifier checkout ref lines in report.yml and verify.yml, the docs that name the SHA, and the smoke lock's verifier tag.",
+      "description": "Every capability-verifier site the GitHub Actions manager does not read: the SHA and tag constants in src/definitions.mjs, the docs that name the SHA, and the smoke lock's verifier tag.",
       "managerFilePatterns": [
         "/^src\\/definitions\\.mjs$/",
-        "/^\\.github\\/workflows\\/(?:report|verify)\\.yml$/",
         "/^docs\\/provenance\\.md$/",
         "/^docs\\/decisions\\/0001-composite-vs-reusable-workflow\\.md$/",
         "/^tests\\/smoke\\/g1\\/unitree-g1-stock-mujoco-hallway\\.lock\\.json$/"
       ],
       "matchStrings": [
-        "VERIFIER_(?:WORKFLOW|API)_SHA = '(?<currentDigest>[0-9a-f]{40})';\\s*export const VERIFIER_(?:WORKFLOW|API)_TAG = '(?<currentValue>v[0-9]+\\.[0-9]+\\.[0-9]+)'",
-        "repository: Living-Proof-Labs/capability-verifier\\s+ref: (?<currentDigest>[0-9a-f]{40}) # (?<currentValue>v[0-9]+\\.[0-9]+\\.[0-9]+)",
+        "VERIFIER_WORKFLOW_SHA = '(?<currentDigest>[0-9a-f]{40})';\\s*export const VERIFIER_WORKFLOW_TAG = '(?<currentValue>v[0-9]+\\.[0-9]+\\.[0-9]+)'",
         "`(?<currentDigest>[0-9a-f]{40})` \\(`(?<currentValue>v[0-9]+\\.[0-9]+\\.[0-9]+)`\\)",
         "\"repository\": \"Living-Proof-Labs/capability-verifier\",\\s*\"tag\": \"(?<currentValue>v[0-9]+\\.[0-9]+\\.[0-9]+)\""
       ],

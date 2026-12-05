@@ -5,14 +5,14 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { VERIFIER_API_SHA, VERIFIER_API_TAG, VERIFIER_WORKFLOW_SHA, VERIFIER_WORKFLOW_TAG } from '../src/definitions.mjs';
+import { VERIFIER_WORKFLOW_SHA, VERIFIER_WORKFLOW_TAG } from '../src/definitions.mjs';
 import * as evaluators from '../src/evaluators.mjs';
 import { evaluatorsDeclaration, readEvaluatorsFile, resolveCallerEvaluators } from '../src/evaluators.mjs';
 import { writeGithubOutput } from '../src/github-output.mjs';
 import { writePlan } from '../src/plan.mjs';
 
 const ROOT = new URL('..', import.meta.url);
-const SCENARIO_LINE = 'Living-Proof-Labs/livingproof-evaluator-scenario@v1.11.15/livingproof-evaluator.json';
+const SCENARIO_LINE = 'Living-Proof-Labs/livingproof-evaluator-scenario@v1.12.0/livingproof-evaluator.json';
 const LINE = 'Living-Proof-Labs/livingproof-evaluator-run@v1.14.14/livingproof-evaluator.json';
 const LINES = [SCENARIO_LINE, LINE];
 const FORBIDDEN = [
@@ -89,20 +89,6 @@ test('the report workflow passes the plan lines and still allows fifteen minutes
   assert.match(report, /evaluators: \$\{\{ steps\.plan\.outputs\.evaluators \}\}/);
   assert.match(report, /evaluators_run: \$\{\{ steps\.plan\.outputs\.evaluators_run \}\}/);
   assert.match(collect, /timeout-minutes: 15/);
-  assert.match(collect, /uv sync --locked/);
-  assert.match(collect, /action\/src\/evaluators_run\.py/);
-  assert.match(collect, new RegExp(`ref: ${VERIFIER_API_SHA} # ${VERIFIER_API_TAG.replaceAll('.', '\\.')}`));
-  const upload = collect.lastIndexOf('actions/upload-artifact');
-  const fail = collect.indexOf('Fail when an evaluator declaration produced no provenance');
-  assert.ok(upload !== -1 && fail > upload);
-  const uploadBlock = collect.slice(upload, fail);
-  assert.doesNotMatch(uploadBlock, /\n {8}if:/);
-  const failBlock = collect.slice(fail, fail + 500);
-  assert.match(failBlock, /if: steps\.evaluators\.outputs\.failed == 'true'/);
-  assert.match(failBlock, /run: exit 1/);
-  const evaluatorsStep = collect.slice(collect.indexOf('- id: evaluators'), collect.indexOf('- id: collect'));
-  assert.doesNotMatch(evaluatorsStep, /continue-on-error/);
-  assert.match(collect, /pattern: vra-\*-evaluator-results-\*/);
   assert.match(report, /evaluators:[\s\S]*?default: ''/);
   assert.doesNotMatch(report, /default: evaluators\.yml/);
 });
@@ -150,36 +136,6 @@ test('a caller path or an inline list is the declaration', () => {
   assert.match(verify, /g1-smoke:\n[\s\S]*?evaluators: \$\{\{ needs\.smoke-evaluators\.outputs\.lines \}\}/);
   assert.match(verify, /action-smoke:[\s\S]*?evaluators: evaluators\.yml/);
   assert.match(release, /evaluators: evaluators\.yml/);
-});
-
-test('advisory off re-runs collect on the same artifacts with non-advisory lines', () => {
-  const verify = readFileSync(new URL('../.github/workflows/verify.yml', import.meta.url), 'utf8');
-  const report = readFileSync(new URL('../.github/workflows/report.yml', import.meta.url), 'utf8');
-  const smoke = verify.slice(verify.indexOf('\n  g1-smoke:\n'), verify.indexOf('\n  g1-smoke-check:\n'));
-  const check = verify.slice(verify.indexOf('\n  g1-smoke-check:\n'));
-  const collect = report.slice(report.indexOf('\n  collect:\n'));
-  assert.match(smoke, /evaluators: \$\{\{ needs\.smoke-evaluators\.outputs\.lines \}\}/);
-  assert.match(collect, /name: \$\{\{ inputs\.artifact-name \}\}-evaluated-reports/);
-  assert.match(check, /python tools\/drop_advisory_lines\.py artifacts\/smoke-evaluators\.yml/);
-  const drop = check.slice(
-    check.indexOf('Keep the non-advisory declaration lines'),
-    check.indexOf('- id: evaluators'),
-  );
-  assert.match(drop, /GITHUB_TOKEN: \$\{\{ github\.token \}\}/);
-  assert.match(check, /src\/evaluators_run\.py/);
-  assert.match(check, /node src\/collect\.mjs/);
-  assert.match(check, /python tools\/compare_integrity\.py/);
-  const verdicts = /python tools\/compare_integrity\.py \\\n\s+--verdicts tests\/fixtures\/g1\/scenario-verdicts\.json \\\n\s+--report (\S+)/g;
-  const compared = [...check.matchAll(verdicts)].map((match) => match[1]);
-  assert.deepEqual(compared, [
-    'artifacts/smoke-report/unitree-g1-stock-mujoco-hallway/stock/report.json',
-    'artifacts/advisory-off/unitree-g1-stock-mujoco-hallway/stock/report.json',
-  ]);
-  assert.match(check, /pattern: vra-\*-capability-report-\*/);
-  assert.match(check, /pattern: vra-\*-verified-\*/);
-  assert.match(check, /pattern: vra-\*-evidence-\*/);
-  assert.doesNotMatch(check, /health/i);
-  assert.doesNotMatch(verify, /health-smoke/);
 });
 
 test('an inline empty list is no evaluators', () => {
