@@ -9,11 +9,10 @@ import { imageDigestFromBody } from '../src/github-provenance.mjs';
 import { writePlan } from '../src/plan.mjs';
 import { resolvePin } from '../src/github-provenance.mjs';
 import { checkPin, collectPins, resolvedTrialInputs } from '../src/provenance.mjs';
+import { verifierRelease } from './verifier-release.mjs';
 
 const OTHER = '1111111111111111111111111111111111111111';
-const RELEASE = JSON.parse(
-  readFileSync(new URL('./fixtures/releases/capability-verifier-v5.0.3.json', import.meta.url), 'utf8')
-);
+const RELEASE = verifierRelease();
 
 function realLock(id = 'unitree-g1-stock-mujoco-corner-left') {
   return JSON.parse(readFileSync(new URL(`./fixtures/real-locks/${id}.lock.json`, import.meta.url), 'utf8'));
@@ -119,6 +118,27 @@ test('each passed field on the real unitree lock is refused even when the value 
     const field = rest.at(-1);
     lock.releases[rest[0]][field] = value();
     assert.throws(() => collectPins(item(lock)), pattern, label);
+  }
+});
+
+test('a verifier release whose tag peels to a different commit than the workflow pin is refused', () => {
+  const lock = dropPassedFields(realLock());
+  // The record matches the pins, so the same lock passes without a mutation.
+  assert.doesNotThrow(() => passReal(lock));
+  for (const [label, commit] of [
+    ['an unrelated commit', OTHER],
+    ["the release notes' changelog commit", RELEASE.changelogCommit],
+  ]) {
+    assert.throws(
+      () =>
+        passReal(lock, (pin, evidence) => {
+          if (pin.name !== 'capability-verifier') return;
+          evidence.tagCommit = commit;
+          evidence.publishedCommit = commit;
+        }),
+      new RegExp(`capability-verifier: workflow pin mismatch\\. expected commit ${VERIFIER_WORKFLOW_SHA} .*found commit ${commit}`),
+      label
+    );
   }
 });
 

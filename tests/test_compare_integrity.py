@@ -207,10 +207,10 @@ def test_a_result_in_the_old_integrity_slot_is_not_a_run_integrity_result(tmp_pa
 # --- one bundle against the previous command: several Run Integrity results are allowed ----
 
 
-def _against_previous(tmp_path, monkeypatch, stored):
+def _against_previous(tmp_path, monkeypatch, stored, previous=None):
     import compare_integrity
 
-    previous = _document(80, {"id": "gap"})
+    previous = previous if previous is not None else _document(80, {"id": "gap"})
     monkeypatch.setattr(compare_integrity, "checkout", lambda dest: dest)
     monkeypatch.setattr(compare_integrity, "run_previous", lambda *args: previous)
     bundle = tmp_path / "bundle.json"
@@ -248,3 +248,37 @@ def test_a_bundle_with_no_run_integrity_result_or_none_from_that_evaluator_fails
 ):
     assert _against_previous(tmp_path, monkeypatch, []) == 1
     assert _against_previous(tmp_path, monkeypatch, [_other_integrity(80)]) == 1
+
+
+def _without_id(percentage):
+    document = _document(percentage, {"id": "gap"})
+    del document["evaluator"]["id"]
+    return document
+
+
+def test_every_result_from_the_same_evaluator_is_compared_not_only_the_first(tmp_path, monkeypatch):
+    same = _document(80, {"id": "gap"})
+    changed = _document(70, {"id": "gap"})
+    assert _against_previous(tmp_path, monkeypatch, [same, same]) == 0
+    assert _against_previous(tmp_path, monkeypatch, [same, changed]) == 1
+    assert _against_previous(tmp_path, monkeypatch, [changed, same]) == 1
+
+
+def test_a_second_same_evaluator_result_that_differs_is_reported(tmp_path, monkeypatch, capsys):
+    stored = [_document(80, {"id": "gap"}), _document(70, {"id": "gap"})]
+    assert _against_previous(tmp_path, monkeypatch, stored) == 1
+    assert "difference in bundle result 2" in capsys.readouterr().out
+
+
+def test_results_with_no_evaluator_id_are_not_paired(tmp_path, monkeypatch, capsys):
+    # Both sides lack an id and carry the same view. They still do not match each other.
+    previous = _without_id(80)
+    assert _against_previous(tmp_path, monkeypatch, [_without_id(80)], previous=previous) == 1
+    assert "no evaluator.id" in capsys.readouterr().out
+    # A bundle result with no id is not the previous command's evaluator either.
+    assert _against_previous(tmp_path, monkeypatch, [_without_id(80)]) == 1
+
+
+def test_a_result_with_no_id_is_ignored_beside_a_matching_one(tmp_path, monkeypatch):
+    stored = [_without_id(10), _document(80, {"id": "gap"})]
+    assert _against_previous(tmp_path, monkeypatch, stored) == 0
