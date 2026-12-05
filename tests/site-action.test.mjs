@@ -166,9 +166,14 @@ test('src/site_action.py consumes collectReports output from .github/workflows/r
     assert.match(outputs, /^artifact-only=false$/m);
 
     const indexHtml = readFileSync(path.join(reportsDir, 'index.html'), 'utf8');
-    const failPos = indexHtml.indexOf('fixture-scenario-stock/latest/');
-    const passPos = indexHtml.indexOf('fixture-hallway-stock/latest/');
-    assert.ok(failPos !== -1 && passPos !== -1 && failPos < passPos);
+    // The reporter lists one card per scenario, ordered by scenario title, not by grade.
+    const cards = [...indexHtml.matchAll(/<h3 class="title"><a class="card-link" href="([^"]+)"[^>]*>([^<]+)<\/a>/g)];
+    const hrefs = cards.map((card) => card[1]);
+    for (const slug of ['fixture-scenario-stock', 'fixture-hallway-stock']) {
+      assert.ok(hrefs.some((href) => href.endsWith(`${slug}/latest/`)), `a card links ${slug}`);
+    }
+    const titles = cards.map((card) => card[2].toLowerCase());
+    assert.deepEqual(titles, [...titles].sort());
   } finally {
     rmSync(tempRoot, { recursive: true, force: true });
   }

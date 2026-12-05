@@ -120,7 +120,7 @@ jobs:
     if: github.event_name == 'pull_request' && github.base_ref == 'main'
     permissions:
       contents: read
-    # Commit of collaboration-guidelines v9.20.0. Issue #4 pins action inputs, not these workflow refs.
+    # Commit of collaboration-guidelines v9.21.0. Issue #4 pins action inputs, not these workflow refs.
     uses: Living-Proof-Labs/collaboration-guidelines/.github/workflows/semantic-release-candidate.yml@f5b701c5d4dcad7c51f48bc8b4e5544e04a5b7d0 # v9.21.0
   action-smoke:
     name: Mock robot smoke
@@ -406,7 +406,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: Living-Proof-Labs/capability-verifier
-          ref: a9fcc5f6ad87d6ad24fa6a844be6a0ac9bd540a7 # v4.2.13
+          ref: 5f3f61f13c8cfc57d51cf5f2c7f7be7be08151f3 # v5.0.3
           path: capability-verifier
           persist-credentials: false
       - name: Install capability-verifier

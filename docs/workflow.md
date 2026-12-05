@@ -66,7 +66,7 @@ Use [`Living-Proof-Labs/verification-reports-action/site`](https://github.com/Li
 
 ### Generated `reports/` layout
 
-- `reports/index.html`: single-robot index of the latest result per scenario, with failures first.
+- `reports/index.html`: single-robot index with one card per scenario, ordered by scenario title. A card links the scenario's latest report and its history, and shows the release and time of its latest run.
 - `reports/<robot>/<variant>/index.html`: scenario run history ordered newest first, with a `Latest report` link (`latest/`).
 - `reports/<robot>/<variant>/runs/<run-id>/`: immutable per-run directory holding the scrubbed report pages, `run.json`, `SHA256SUMS`, grading inputs, and retained evidence.
 - `reports/site.json`: machine-readable publication marker.

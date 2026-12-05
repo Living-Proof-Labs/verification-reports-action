@@ -8,6 +8,7 @@ import hashlib
 import io
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -32,7 +33,11 @@ from evaluators_run import (
     run_downloaded,
 )
 
-PIN = "a9fcc5f6ad87d6ad24fa6a844be6a0ac9bd540a7"
+# The verifier checkout the collect job runs, read from the one place that names it.
+PIN = re.search(
+    r"VERIFIER_API_SHA = '([0-9a-f]{40})'",
+    (Path(__file__).resolve().parents[1] / "src" / "definitions.mjs").read_text(encoding="utf-8"),
+).group(1)
 
 
 def verifier_src() -> Path:
@@ -304,11 +309,38 @@ def test_a_bad_line_fails_with_the_loader_refusal(tmp_path):
         assert bundle["assessment"]["integrity_not_run"]["evaluator"] == line
 
 
+def is_integrity(document) -> bool:
+    evaluator = document.get("evaluator") if isinstance(document, dict) else None
+    return isinstance(evaluator, dict) and evaluator.get("kind") == "integrity"
+
+
+def integrity_documents(bundle: dict) -> list[dict]:
+    """Run Integrity results, read as ordinary evaluator results: the ``evaluator_results``
+    of each trial result, found by ``evaluator.kind``, not by an id or a separate slot."""
+    return [
+        document
+        for result in bundle.get("results") or []
+        for document in result.get("evaluator_results") or []
+        if is_integrity(document)
+    ]
+
+
+def without_integrity(bundle: dict) -> list[dict]:
+    """The trial results with their Run Integrity results taken out."""
+    results = json.loads(json.dumps(bundle.get("results") or []))
+    for result in results:
+        if "evaluator_results" in result:
+            result["evaluator_results"] = [
+                document for document in result["evaluator_results"] if not is_integrity(document)
+            ]
+    return results
+
+
 def _strip_integrity(document):
     copy = json.loads(json.dumps(document))
+    copy["results"] = without_integrity(copy)
     assessment = copy.get("assessment")
     if isinstance(assessment, dict):
-        assessment.pop("integrity_results", None)
         assessment.pop("integrity_not_run", None)
     return copy
 
@@ -321,6 +353,12 @@ def _result_document():
     }
 
 
+ADDED_INTEGRITY = {
+    "format": "livingproof-evaluator-result/1.2.0",
+    "evaluator": {"id": "added-by-loader", "kind": "integrity", "display_name": "Run Integrity"},
+}
+
+
 def _provenance_runner(command, **kwargs):
     del kwargs
     out = Path(command[command.index("--out") + 1])
@@ -328,7 +366,9 @@ def _provenance_runner(command, **kwargs):
     (out / "evaluators-provenance.json").write_text('[{"outcome": "result"}]\n', encoding="utf-8")
     bundle_path = Path(command[command.index("--bundle") + 1])
     bundle = json.loads(bundle_path.read_text(encoding="utf-8"))
-    bundle.setdefault("assessment", {})["integrity_results"] = {"added-by-loader": True}
+    # capability-verifier v5 appends Run Integrity to the ordinary evaluator results.
+    if bundle.get("results"):
+        bundle["results"][0].setdefault("evaluator_results", []).append(ADDED_INTEGRITY)
     bundle_path.write_text(json.dumps(bundle), encoding="utf-8")
     return subprocess.CompletedProcess(command, 0, "", "")
 
@@ -428,7 +468,8 @@ def test_rerendered_report_keeps_the_original_apart_from_integrity(tmp_path):
         render=render,
     )
     rendered = json.loads((report / "report.json").read_text(encoding="utf-8"))
-    assert rendered["assessment"]["integrity_results"] == {"added-by-loader": True}
+    assert integrity_documents(rendered) == [ADDED_INTEGRITY]
+    assert "integrity_results" not in rendered["assessment"]
     assert _strip_integrity(rendered) == _strip_integrity(original)
 
 
@@ -720,7 +761,12 @@ def test_evaluator_timestamps_reach_the_bundle_unchanged(tmp_path):
     bundle_path = tmp_path / "bundle" / "manifest.json"
     bundle_path.parent.mkdir(parents=True)
     bundle_path.write_text(
-        json.dumps({"assessment": {"runs": [{"run_id": "walk-hallway-example-20261127T061921Z"}]}})
+        json.dumps(
+            {
+                "results": [{"id": "stock-seed-01"}],
+                "assessment": {"runs": [{"run_id": "walk-hallway-example-20261127T061921Z"}]},
+            }
+        )
         + "\n",
         encoding="utf-8",
     )
@@ -738,9 +784,7 @@ def test_evaluator_timestamps_reach_the_bundle_unchanged(tmp_path):
         )
         target = Path(command[command.index("--bundle") + 1])
         bundle = json.loads(target.read_text(encoding="utf-8"))
-        bundle["assessment"]["integrity_results"] = {
-            "livingproof-run-integrity": _integrity_document(started_at, completed_at)
-        }
+        bundle["results"][0]["evaluator_results"] = [_integrity_document(started_at, completed_at)]
         target.write_text(json.dumps(bundle) + "\n", encoding="utf-8")
         return subprocess.CompletedProcess(command, 0, "", "")
 
@@ -755,7 +799,8 @@ def test_evaluator_timestamps_reach_the_bundle_unchanged(tmp_path):
         render=_render,
     )
     stored = json.loads(bundle_path.read_text(encoding="utf-8"))
-    stamps = stored["assessment"]["integrity_results"]["livingproof-run-integrity"]["timestamps"]
+    (stored_document,) = integrity_documents(stored)
+    stamps = stored_document["timestamps"]
     assert stamps == {"started_at": started_at, "completed_at": completed_at}
 
 

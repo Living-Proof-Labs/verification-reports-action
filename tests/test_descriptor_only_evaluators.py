@@ -37,7 +37,7 @@ from livingproof_capability_report.core import digest, render
 
 import evaluators_run
 from evaluators_run import apply_configuration, executable_lines, resolve_caller_evaluators
-from test_evaluators_run import verifier_src
+from test_evaluators_run import integrity_documents, verifier_src, without_integrity
 
 ROOT = Path(__file__).resolve().parents[1]
 FIXTURES = ROOT / "tests/fixtures/descriptor-only"
@@ -374,8 +374,9 @@ def _replay_view(run: dict) -> dict:
         "grades": [s["grade"] for s in run["summaries"]],
         "runs": bundle["assessment"]["runs"],
         "decisions": bundle["assessment"]["decisions"],
-        "integrity": bundle["assessment"]["integrity_results"],
-        "results": bundle["results"],  # Scenario evaluator results and the source evidence
+        # capability-verifier v5 stores Run Integrity with the ordinary evaluator results.
+        "integrity": integrity_documents(bundle),
+        "results": without_integrity(bundle),  # Scenario evaluator results and the evidence
     }
 
 
@@ -398,7 +399,9 @@ def test_the_replay_matches_the_recorded_run(loader, tmp_path):
     assert view["results"] == recorded["results"]
     assert view["runs"] == recorded["assessment"]["runs"]
     assert view["decisions"] == recorded["assessment"]["decisions"]
-    assert view["integrity"] == recorded["assessment"]["integrity_results"]
+    # The recorded run is from before v5: the same documents, then in the separate slot.
+    assert view["integrity"] == list(recorded["assessment"]["integrity_results"].values())
+    assert "integrity_results" not in run["bundle"]["assessment"]
 
 
 def test_health_stays_advisory_and_does_not_grade(loader, tmp_path):
