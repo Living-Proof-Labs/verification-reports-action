@@ -26,6 +26,12 @@ function sandbox() {
     `#!/usr/bin/env bash
 echo "$*" >> "${root}/docker.log"
 { printf '%s\\x1f' "$@"; echo; } >> "${root}/docker-args.log"
+if [ "$1" = commit ]; then
+  # Real docker commit has no --quiet; it exits 125 on a flag it does not know.
+  for arg in "$@"; do
+    case "$arg" in -*) if [ "$arg" != -a ] && [ "$arg" != -c ] && [ "$arg" != -m ] && [ "$arg" != -p ]; then echo "unknown flag: $arg" >&2; exit 125; fi ;; esac
+  done
+fi
 if [ "$1" = run ]; then
   for arg in "$@"; do
     if [ "$arg" = install ]; then

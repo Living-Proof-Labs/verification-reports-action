@@ -288,6 +288,8 @@ const gateNeeds = [
   'version',
   'action-smoke',
   'action-smoke-check',
+  'install-smoke',
+  'install-smoke-check',
   'smoke-evaluators',
   'g1-smoke',
   'g1-smoke-check',

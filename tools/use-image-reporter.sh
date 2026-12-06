@@ -48,7 +48,7 @@ if [[ -n "${install_specs//[[:space:]]/}" ]]; then
   set +f
   cat "$install_json"
   image="vra-livingproof-install:$$"
-  docker commit --quiet "$container" "$image" >/dev/null
+  docker commit "$container" "$image" >/dev/null
 fi
 if [[ -n "${GITHUB_OUTPUT:-}" ]]; then
   echo "image=$image" >> "$GITHUB_OUTPUT"
