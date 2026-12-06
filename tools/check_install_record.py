@@ -1,16 +1,22 @@
 # SPDX-License-Identifier: Apache-2.0
 """Check that a run with the Action's `install` input used what it was asked to install (#214).
 
-    check_install_record.py REPORT_DIR SPEC DOCKERFILE
+    check_install_record.py REPORT_DIR SPEC DOCKERFILE SITE_DIR
 
 REPORT_DIR holds the Action's fixture reports. SPEC is the `install` input, one
 `NAME=VERSION`. DOCKERFILE is tools/image-reporter/Dockerfile, whose FROM line names the
-pinned livingproof image. The check reads behaviour, not a constant:
+pinned livingproof image. SITE_DIR is the reports section that `./site` built from REPORT_DIR
+with the same `install`, and runs before this check, so the Reporter on PATH is the one that
+`./site` put there. The check reads behaviour, not a constant:
 
 - every run.json has an `install` field naming the requested version;
 - the Reporter that answers on PATH reports that version, and re-rendering each report.json
   with it gives the report.html the Action wrote, so that Reporter drew the page;
-- the pinned image's own Reporter reports a different version, so the install changed it.
+- the pinned image's own Reporter reports a different version, so the install changed it;
+- the site build ran: its marker counts the runs, and each run folder in it holds a run.json
+  with the install record the run was built from (the site adds fields of its own). A site
+  step that did not get `install` would leave the image's Reporter on PATH, which the version
+  check above refuses.
 """
 
 import json
@@ -55,6 +61,24 @@ def rendered_page(run_dir: Path) -> bytes:
         return page.read_bytes()
 
 
+def check_site(site_dir: Path, runs: list[Path]) -> None:
+    """The built section has every run, each run.json carrying the install record it came from."""
+    marker = site_dir / "site.json"
+    if not marker.is_file():
+        raise SystemExit(f"{marker} is missing: the site was not built")
+    if json.loads(marker.read_text(encoding="utf-8")).get("runs") != len(runs):
+        raise SystemExit(f"{marker} does not count the {len(runs)} runs")
+    for path in runs:
+        source = json.loads(path.read_text(encoding="utf-8")).get("install")
+        scenario = f"{path.parent.parent.name}-{path.parent.name}"
+        built = sorted(site_dir.glob(f"*/{scenario}/runs/*/run.json"))
+        if (
+            len(built) != 1
+            or json.loads(built[0].read_text(encoding="utf-8")).get("install") != source
+        ):
+            raise SystemExit(f"the site has no run folder carrying the install record of {path}")
+
+
 def pinned_image(dockerfile: Path) -> str:
     for line in dockerfile.read_text(encoding="utf-8").splitlines():
         found = re.match(r"FROM\s+(\S+)", line)
@@ -63,7 +87,7 @@ def pinned_image(dockerfile: Path) -> str:
     raise SystemExit(f"{dockerfile} has no FROM line")
 
 
-def check(report_dir: Path, spec: str, dockerfile: Path) -> str:
+def check(report_dir: Path, spec: str, dockerfile: Path, site_dir: Path) -> str:
     name, separator, requested = spec.strip().partition("=")
     if not separator or not name or not requested:
         raise SystemExit(f"{spec!r} is not NAME=VERSION")
@@ -86,17 +110,18 @@ def check(report_dir: Path, spec: str, dockerfile: Path) -> str:
             raise SystemExit(
                 f"{path.parent / 'report.html'} is not what the {requested} Reporter draws"
             )
+    check_site(site_dir, runs)
     entrypoint = ["docker", "run", "--rm", "--entrypoint", REPORTER, pinned_image(dockerfile)]
     shipped = reporter_version(entrypoint)
     if shipped == requested:
         raise SystemExit(f"the pinned image already ships {shipped}; the install proves nothing")
     return (
         f"{len(runs)} runs record {name} {requested}; rendered with {rendered_with}; "
-        f"the image ships {shipped}"
+        f"the site holds them; the image ships {shipped}"
     )
 
 
 if __name__ == "__main__":
-    if len(sys.argv) != 4:
+    if len(sys.argv) != 5:
         raise SystemExit(__doc__)
-    print(check(Path(sys.argv[1]), sys.argv[2], Path(sys.argv[3])))
+    print(check(Path(sys.argv[1]), sys.argv[2], Path(sys.argv[3]), Path(sys.argv[4])))

@@ -34,7 +34,7 @@ for (const file of ['docs.yml', 'verify.yml']) {
   });
 }
 
-test('the guard sees every site step: docs has one and verify has two', () => {
+test('the guard sees every site step: docs has one and verify has three', () => {
   assert.equal(siteSteps('docs.yml').length, 1);
-  assert.equal(siteSteps('verify.yml').length, 2);
+  assert.equal(siteSteps('verify.yml').length, 3);
 });

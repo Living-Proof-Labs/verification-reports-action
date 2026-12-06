@@ -237,11 +237,17 @@ jobs:
         with:
           name: install-verification-report
           path: artifacts/install-report
-      # The same install as the fixture run, so the Reporter on PATH is the one that drew it.
-      - name: Install the same specs
-        run: bash tools/use-image-reporter.sh
+      # The reports site built with the same `install`, as the Reporter repo's preview does. The
+      # site action's install step leaves the derived image's Reporter on PATH for the check.
+      - name: Build reports section via ./site with install
+        uses: ./site
+        with:
+          runs-dir: artifacts/install-report
+          output-dir: artifacts/install-site/reports
+          reset-history: 'true'
+          install: ${{ env.INSTALL }}
       - name: Check what ran
-        run: python3 tools/check_install_record.py artifacts/install-report "$INSTALL" tools/image-reporter/Dockerfile
+        run: python3 tools/check_install_record.py artifacts/install-report "$INSTALL" tools/image-reporter/Dockerfile artifacts/install-site/reports
   smoke-evaluators:
     name: G1 smoke declaration lines
     runs-on: ubuntu-24.04
