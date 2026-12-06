@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
@@ -21,7 +21,21 @@ function sandbox() {
   mkdirSync(path.join(root, 'runner-temp'));
   writeFileSync(
     path.join(bin, 'docker'),
-    `#!/usr/bin/env bash\necho "$*" >> "${root}/docker.log"\n[ "$1" = run ] && echo "${VERSION_LINE}"\nexit 0\n`
+    `#!/usr/bin/env bash
+echo "$*" >> "${root}/docker.log"
+{ printf '%s\\x1f' "$@"; echo; } >> "${root}/docker-args.log"
+if [ "$1" = run ]; then
+  for arg in "$@"; do
+    if [ "$arg" = install ]; then
+      if [ -n "\${FAKE_INSTALL_REFUSES:-}" ]; then echo "\$FAKE_INSTALL_REFUSES" >&2; exit 1; fi
+      echo "Installed by the fake image."
+      exit 0
+    fi
+  done
+  echo "${VERSION_LINE}"
+fi
+exit 0
+`
   );
   chmodSync(path.join(bin, 'docker'), 0o755);
   // A PATH of only what the script needs, so a Reporter installed on this machine is not found.
@@ -38,7 +52,18 @@ function sandbox() {
     GITHUB_TOKEN: 'must-not-reach-the-container',
     GITHUB_RUN_ID: '77',
   };
-  return { root, bin, env, log: () => readFileSync(path.join(root, 'docker.log'), 'utf8') };
+  return {
+    root,
+    bin,
+    env,
+    log: () => readFileSync(path.join(root, 'docker.log'), 'utf8'),
+    // Each docker call as its argument list, so an argument is checked as it arrived.
+    calls: () =>
+      readFileSync(path.join(root, 'docker-args.log'), 'utf8')
+        .split('\n')
+        .filter(Boolean)
+        .map((line) => line.split('\x1f').slice(0, -1)),
+  };
 }
 
 test('without a Reporter on PATH the script puts a shim for the pinned image on GITHUB_PATH', () => {
@@ -79,6 +104,97 @@ test('a job that already runs in the image keeps its own Reporter and pulls noth
     chmodSync(own, 0o755);
     const out = execFileSync('bash', [script], { env: box.env, encoding: 'utf8' });
     assert.equal(out.trim(), VERSION_LINE);
+    assert.throws(() => box.log(), /ENOENT/, 'docker was not called');
+  } finally {
+    rmSync(box.root, { recursive: true, force: true });
+  }
+});
+
+const SPECS = 'livingproof-capability-report=5.1.0\n  other-package   third*=1.0\n';
+
+test('with install empty nothing is installed and the shim runs the pinned image', () => {
+  const box = sandbox();
+  try {
+    for (const empty of [undefined, '', ' \n ']) {
+      const env = { ...box.env, GITHUB_OUTPUT: path.join(box.root, 'github-output') };
+      if (empty !== undefined) env.INSTALL = empty;
+      execFileSync('bash', [script], { env, encoding: 'utf8', cwd: box.env.GITHUB_WORKSPACE });
+    }
+    const verbs = box.calls().map((call) => call[0]);
+    assert.deepEqual([...new Set(verbs)].sort(), ['pull', 'run']);
+    assert.equal(box.calls().some((call) => call.includes('install')), false);
+    assert.match(readFileSync(path.join(box.root, 'github-output'), 'utf8'), new RegExp(`^image=${image.replaceAll('.', '\\.')}$`, 'm'));
+  } finally {
+    rmSync(box.root, { recursive: true, force: true });
+  }
+});
+
+test('install specs reach livingproof install exactly as given and the shim runs the derived image', () => {
+  const box = sandbox();
+  try {
+    // A file the glob in the spec could match: the specs must not be expanded.
+    writeFileSync(path.join(box.env.GITHUB_WORKSPACE, 'third-x=1.0'), '');
+    const env = { ...box.env, INSTALL: SPECS, GITHUB_OUTPUT: path.join(box.root, 'github-output') };
+    execFileSync('bash', [script], { env, encoding: 'utf8', cwd: box.env.GITHUB_WORKSPACE });
+
+    const calls = box.calls();
+    const install = calls.find((call) => call[0] === 'run' && call.includes('install'));
+    assert.ok(install, 'docker ran the install');
+    const at = install.indexOf('install');
+    assert.equal(install[at - 1], image, 'the install ran in the pinned image');
+    assert.deepEqual(install.slice(at), ['install', 'livingproof-capability-report=5.1.0', 'other-package', 'third*=1.0']);
+
+    const commit = calls.find((call) => call[0] === 'commit');
+    assert.ok(commit, 'the result was committed to a local image');
+    const derived = commit.at(-1);
+    assert.notEqual(derived, image);
+    assert.match(readFileSync(path.join(box.root, 'github-output'), 'utf8'), new RegExp(`^image=${derived}$`, 'm'));
+
+    const shimDir = readFileSync(box.env.GITHUB_PATH, 'utf8').trim();
+    execFileSync(path.join(shimDir, 'livingproof-capability-report'), ['render', 'run.json'], {
+      env: { ...box.env, PATH: `${shimDir}:${box.env.PATH}` },
+      cwd: box.env.GITHUB_WORKSPACE,
+      encoding: 'utf8',
+    });
+    const render = box.calls().filter((call) => call[0] === 'run').at(-1);
+    assert.ok(render.includes(derived), 'the shim runs the derived image');
+    assert.equal(render.includes(image), false, 'not the pinned one');
+    assert.ok(box.calls().some((call) => call[0] === 'rm'), 'the install container is removed');
+  } finally {
+    rmSync(box.root, { recursive: true, force: true });
+  }
+});
+
+test('a spec livingproof install refuses fails the step with the command\'s own message', () => {
+  const box = sandbox();
+  try {
+    const env = { ...box.env, INSTALL: 'a>=1.0', FAKE_INSTALL_REFUSES: 'a>=1.0: only NAME=VERSION or a bare name is supported' };
+    assert.throws(
+      () => execFileSync('bash', [script], { env, encoding: 'utf8', stdio: 'pipe', cwd: box.env.GITHUB_WORKSPACE }),
+      (error) => error.status !== 0 && error.stderr.includes('only NAME=VERSION or a bare name is supported')
+    );
+    assert.equal(box.calls().some((call) => call[0] === 'commit'), false, 'nothing is committed');
+    assert.equal(existsSync(box.env.GITHUB_PATH), false, 'no shim is put on PATH');
+    assert.ok(box.calls().some((call) => call[0] === 'rm'), 'the install container is removed');
+  } finally {
+    rmSync(box.root, { recursive: true, force: true });
+  }
+});
+
+test('a job already in the image installs in place, with the specs as given', () => {
+  const box = sandbox();
+  try {
+    writeFileSync(path.join(box.env.GITHUB_WORKSPACE, 'third-x=1.0'), '');
+    const log = path.join(box.root, 'livingproof.log');
+    const own = path.join(box.bin, 'livingproof-capability-report');
+    writeFileSync(own, `#!/usr/bin/env bash\necho "${VERSION_LINE}"\n`);
+    writeFileSync(path.join(box.bin, 'livingproof'), `#!/usr/bin/env bash\n{ printf '%s\\x1f' "$@"; echo; } >> "${log}"\n`);
+    for (const name of ['livingproof-capability-report', 'livingproof']) chmodSync(path.join(box.bin, name), 0o755);
+    execFileSync('bash', [script], { env: { ...box.env, INSTALL: SPECS }, encoding: 'utf8', cwd: box.env.GITHUB_WORKSPACE });
+    assert.equal(
+      readFileSync(log, 'utf8'),
+      'install\x1flivingproof-capability-report=5.1.0\x1fother-package\x1fthird*=1.0\x1f\n'
+    );
     assert.throws(() => box.log(), /ENOENT/, 'docker was not called');
   } finally {
     rmSync(box.root, { recursive: true, force: true });

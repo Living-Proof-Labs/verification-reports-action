@@ -43,6 +43,15 @@ inputs:
       The comment job declares pull-requests: write. With comment false it never writes.
     required: false
     default: 'false'
+  install:
+    description: >-
+      Released packages to install into the livingproof image before the run, as
+      livingproof install takes them: NAME=VERSION for an exact version or a bare NAME
+      for the latest release, separated by whitespace or newlines. Passed through
+      unchanged; livingproof install refuses what it does not accept. Empty installs
+      nothing.
+    required: false
+    default: ''
 outputs:
   report-path:
     description: Directory of the written reports.
@@ -57,6 +66,7 @@ runs:
       shell: bash
       env:
         ACTION_PATH: ${{ github.action_path }}
+        INSTALL: ${{ inputs.install }}
       run: bash "$ACTION_PATH/tools/use-image-reporter.sh"
     - id: run
       shell: bash

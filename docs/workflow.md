@@ -117,6 +117,7 @@ A run folder's `SHA256SUMS` can be recomputed by whoever wrote the folder, so th
 | `artifact-name` | No | empty | Workflow artifact name when uploaded (defaults to `verification-reports-site-<run_id>-<attempt>`). |
 | `artifact-retention-days` | No | `14` | Retention days for the uploaded workflow artifact. |
 | `github-token` | No | `github.token` | GitHub token used for read-only Pages artifact lookup and download. |
+| `install` | No | empty | Released packages to install into the livingproof image before the build, as `livingproof install` takes them (`NAME=VERSION` or a bare `NAME`, separated by whitespace or newlines). Passed through unchanged; a refusal is that command's own message. Released PyPI versions only. Empty installs nothing. |
 
 ### `site` outputs
 

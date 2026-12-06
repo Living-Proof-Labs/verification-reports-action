@@ -125,6 +125,7 @@ Leave `evaluators` empty when the run should not declare any. An evaluator that 
 | `media` | No | `true` | Record MCAP and video when capability-verifier records them. |
 | `comment` | No | `false` | Ask capability-verifier to comment on a same-repository pull request. The comment job declares `pull-requests: write`. With this false it never writes. |
 | `evaluators` | No | empty | Path in the caller repository, or the declaration list itself. Empty means no evaluators. |
+| `install` | No | empty | Released packages to install into the livingproof image before the run, as `livingproof install` takes them: `NAME=VERSION` for an exact version or a bare `NAME` for the latest release, separated by whitespace or newlines, for example `livingproof-capability-report=5.1.0`. They are passed through unchanged, so a refusal (a range, an unreleased version) is the command's own message and fails the job. Released PyPI versions only. It applies to the fixture run and the site build; capability-verifier's trials and the collect re-render still use the lock's images. Empty installs nothing. |
 
 ### Outputs
 

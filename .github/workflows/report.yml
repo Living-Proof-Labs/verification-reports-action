@@ -71,6 +71,16 @@ on:
         type: string
         default: ''
         required: false
+      install:
+        description: >-
+          Released packages to install into the livingproof image before the fixture run, as
+          livingproof install takes them: NAME=VERSION for an exact version or a bare NAME for
+          the latest release, separated by whitespace or newlines. Passed through unchanged;
+          livingproof install refuses what it does not accept. Empty installs nothing. Trials
+          that capability-verifier runs, and the collect re-render, still use the lock's images.
+        type: string
+        default: ''
+        required: false
     outputs:
       report-path:
         description: Directory of the written reports, also uploaded under artifact-name.
@@ -199,14 +209,20 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '24.23.0'
-      - name: Use the Reporter from the livingproof image
+      - id: reporter
+        name: Use the Reporter from the livingproof image
+        env:
+          INSTALL: ${{ inputs.install }}
         run: bash "${{ github.workspace }}/action/tools/use-image-reporter.sh"
       - name: The Reporter that renders is the image's
-        # Functional proof: the Reporter PATH resolves must answer as the pinned image's
-        # does. A Reporter pip-installed in front of the image's would answer otherwise.
+        # Functional proof: the Reporter PATH resolves must answer as the image's does, the
+        # pinned one or the one the install step derived from it. A Reporter pip-installed in
+        # front of the image's would answer otherwise.
+        env:
+          IMAGE: ${{ steps.reporter.outputs.image }}
         run: |
           set -euo pipefail
-          image="$(sed -n 's/^FROM[[:space:]]\{1,\}\([^[:space:]]\{1,\}\).*/\1/p' action/tools/image-reporter/Dockerfile | head -n 1)"
+          image="$IMAGE"
           test -n "$image"
           expected="$(docker run --rm --entrypoint livingproof-capability-report "$image" --version | head -n 1)"
           actual="$(livingproof-capability-report --version | head -n 1)"

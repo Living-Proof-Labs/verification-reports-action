@@ -96,6 +96,15 @@ inputs:
     description: GitHub token used for read-only Pages artifact lookup and download.
     required: false
     default: ${{ github.token }}
+  install:
+    description: >-
+      Released packages to install into the livingproof image before the build, as
+      livingproof install takes them: NAME=VERSION for an exact version or a bare NAME
+      for the latest release, separated by whitespace or newlines. Passed through
+      unchanged; livingproof install refuses what it does not accept. Empty installs
+      nothing.
+    required: false
+    default: ''
 outputs:
   history-baseline:
     description: Private baseline receipt; must be sealed and validated under the publication lock.
@@ -125,6 +134,7 @@ runs:
       shell: bash
       env:
         SITE_ACTION_PATH: ${{ github.action_path }}
+        INSTALL: ${{ inputs.install }}
       run: bash "$SITE_ACTION_PATH/../tools/use-image-reporter.sh"
     - name: Restore history and build reports section
       id: build

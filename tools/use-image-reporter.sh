@@ -3,9 +3,22 @@
 # Put the livingproof image's Reporter, `livingproof-capability-report`, on PATH (#169).
 # A job that already runs in the image has it. Any other job gets a shim that runs the
 # image pinned in tools/image-reporter/Dockerfile, so no Reporter is installed with pip.
+#
+# INSTALL (the Action's `install` input) is handed to `livingproof install` unchanged and
+# unparsed (#214). Empty installs nothing and the image runs exactly as pinned. The shim
+# starts a new container per call, so the install is committed once into a local image
+# that the shim then runs. A job already in the image installs in place.
 set -euo pipefail
 
+install_specs="${INSTALL:-}"
+
 if command -v livingproof-capability-report >/dev/null 2>&1; then
+  if [[ -n "${install_specs//[[:space:]]/}" ]]; then
+    set -f
+    # shellcheck disable=SC2086
+    livingproof install $install_specs
+    set +f
+  fi
   livingproof-capability-report --version
   exit 0
 fi
@@ -18,6 +31,19 @@ if [[ -z "$image" ]]; then
 fi
 
 docker pull --quiet "$image" >/dev/null
+if [[ -n "${install_specs//[[:space:]]/}" ]]; then
+  container="vra-install-$$"
+  trap 'docker rm --force "$container" >/dev/null 2>&1 || true' EXIT
+  set -f
+  # shellcheck disable=SC2086
+  docker run --name "$container" "$image" install $install_specs
+  set +f
+  image="vra-livingproof-install:$$"
+  docker commit --quiet "$container" "$image" >/dev/null
+fi
+if [[ -n "${GITHUB_OUTPUT:-}" ]]; then
+  echo "image=$image" >> "$GITHUB_OUTPUT"
+fi
 shim_dir="$(mktemp -d "${RUNNER_TEMP:-/tmp}/image-reporter.XXXXXX")"
 # Same paths inside and outside the container, so every path the caller passes resolves.
 mounts=(/tmp)
