@@ -30,7 +30,7 @@
     },
     "verifier": {
       "repository": "Living-Proof-Labs/capability-verifier",
-      "tag": "v6.4.23"
+      "tag": "v6.5.0"
     },
     "reporter": {
       "repository": "Living-Proof-Labs/livingproof-capability-report",
