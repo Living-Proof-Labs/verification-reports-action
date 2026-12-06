@@ -228,7 +228,9 @@ jobs:
       contents: read
     env:
       # The same value the call above passes. The check reads what ran, not this constant.
-      INSTALL: livingproof-capability-report=5.0.57
+      # Not named INSTALL: composite steps inherit the job env, and use-image-reporter.sh reads
+      # INSTALL, so ./site must get the spec only through its `install` input.
+      SPEC: livingproof-capability-report=5.0.57
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -245,9 +247,9 @@ jobs:
           runs-dir: artifacts/install-report
           output-dir: artifacts/install-site/reports
           reset-history: 'true'
-          install: ${{ env.INSTALL }}
+          install: ${{ env.SPEC }}
       - name: Check what ran
-        run: python3 tools/check_install_record.py artifacts/install-report "$INSTALL" tools/image-reporter/Dockerfile artifacts/install-site/reports
+        run: python3 tools/check_install_record.py artifacts/install-report "$SPEC" tools/image-reporter/Dockerfile artifacts/install-site/reports
   smoke-evaluators:
     name: G1 smoke declaration lines
     runs-on: ubuntu-24.04
