@@ -4,7 +4,6 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 
 const reportYml = readFileSync(new URL('../.github/workflows/report.yml', import.meta.url), 'utf8');
-const verifyYml = readFileSync(new URL('../.github/workflows/verify.yml', import.meta.url), 'utf8');
 const definitions = readFileSync(new URL('../src/definitions.mjs', import.meta.url), 'utf8');
 
 function downloadStep(text, path) {
@@ -37,7 +36,7 @@ function uploadedName(id, configuration, kind, extra = '') {
 
 test('media download names match what the verifier uploads', () => {
   assert.match(definitions, /artifactPrefix: `vra-\$\{loaded\.id\}-`/);
-  for (const text of [reportYml, verifyYml]) {
+  for (const text of [reportYml]) {
     for (const kind of ['mcap', 'video']) {
       const step = downloadStep(text, `downloaded/${kind}`);
       const found = step.match(/pattern: (\S+)/);
@@ -58,8 +57,6 @@ test('media download names match what the verifier uploads', () => {
     }
   }
   const reportMcap = downloadStep(reportYml, 'downloaded/mcap').match(/pattern: (\S+)/)[1];
-  const verifyMcap = downloadStep(verifyYml, 'downloaded/mcap').match(/pattern: (\S+)/)[1];
-  assert.equal(reportMcap, verifyMcap);
   assert.equal(reportMcap, 'vra-*-mcap-*');
 });
 
@@ -68,7 +65,7 @@ test('a failed sibling does not drop an uploaded mcap', () => {
   const scenario = reportYml.slice(reportYml.indexOf('\n  scenario:\n'), reportYml.indexOf('\n  collect:\n'));
   assert.match(walk, /fail-fast: false/);
   assert.match(scenario, /fail-fast: false/);
-  for (const text of [reportYml, verifyYml]) {
+  for (const text of [reportYml]) {
     const step = downloadStep(text, 'downloaded/mcap');
     assert.match(step, /actions\/download-artifact@/);
     assert.match(step, /pattern: vra-\*-mcap-\*/);

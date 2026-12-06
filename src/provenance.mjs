@@ -13,7 +13,7 @@ const SHA = /^[0-9a-f]{40}$/;
 const HEX64 = /^[0-9a-f]{64}$/;
 const DIGEST = /^sha256:[0-9a-f]{64}$/;
 
-export const VERIFIER_IMAGE = 'ghcr.io/living-proof-labs/capability-verifier-hallway';
+export const VERIFIER_IMAGE = 'ghcr.io/living-proof-labs/capability-verifier';
 const REPORTER_IMAGE = 'ghcr.io/living-proof-labs/livingproof-capability-report';
 
 /**
@@ -397,7 +397,7 @@ export function sameRepository(left, right) {
 }
 
 const VERIFIER_IMAGE_INPUT =
-  /^ghcr\.io\/living-proof-labs\/capability-verifier-hallway:(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)@sha256:[0-9a-f]{64}$/;
+  /^ghcr\.io\/living-proof-labs\/capability-verifier:(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)@sha256:[0-9a-f]{64}$/;
 const REPORTER_IMAGE_INPUT =
   /^ghcr\.io\/living-proof-labs\/livingproof-capability-report:(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)@sha256:[0-9a-f]{64}$/;
 

@@ -9,9 +9,8 @@
 # the trial workflows run every declared evaluator, Scenario included, from the
 # `evaluators` lines.
 # The caller `evaluators` input is a path or a list. Empty means no evaluators:
-# an empty string is passed on, capability-verifier v3 runs none, and the
-# collect job does not run the loader. This repository's evaluators.yml is not
-# a default.
+# an empty string is passed on and capability-verifier runs none. This
+# repository's evaluators.yml is not a default.
 name: Verification report
 on:
   workflow_call:
@@ -243,7 +242,7 @@ jobs:
       fail-fast: false
       matrix:
         include: ${{ fromJSON(needs.plan.outputs.hallway) }}
-    uses: Living-Proof-Labs/capability-verifier/.github/workflows/walk-hallway.yml@5f3f61f13c8cfc57d51cf5f2c7f7be7be08151f3 # v5.0.3
+    uses: Living-Proof-Labs/capability-verifier/.github/workflows/walk-hallway.yml@60d56c04392d7b2a5640f3e15bf8f896ab6db830 # v6.4.19
     with:
       repository: ${{ matrix.repository }}
       ref: ${{ matrix.ref }}
@@ -269,7 +268,7 @@ jobs:
       fail-fast: false
       matrix:
         include: ${{ fromJSON(needs.plan.outputs.scenario) }}
-    uses: Living-Proof-Labs/capability-verifier/.github/workflows/scenario.yml@5f3f61f13c8cfc57d51cf5f2c7f7be7be08151f3 # v5.0.3
+    uses: Living-Proof-Labs/capability-verifier/.github/workflows/scenario.yml@60d56c04392d7b2a5640f3e15bf8f896ab6db830 # v6.4.19
     with:
       repository: ${{ matrix.repository }}
       ref: ${{ matrix.ref }}
@@ -338,7 +337,7 @@ jobs:
           name: ${{ inputs.artifact-name == 'verification-report' && 'verification-plan' || format('{0}-plan', inputs.artifact-name) }}
           path: artifacts/verification-plan
       # Pattern downloads stay on v4.3.0: from v5, a pattern that matches one artifact extracts it
-      # straight into path, not into path/<artifact name>, and collect and the loader look for the
+      # straight into path, not into path/<artifact name>, and collect and site_media.py look for the
       # name folder (a one-configuration run, such as the G1 smoke, has exactly one match).
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
@@ -370,38 +369,15 @@ jobs:
         with:
           pattern: vra-*-links-*
           path: downloaded/links
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+      # The trial already ran every declared line and its bundle holds every result. This step
+      # only re-renders that bundle with the lock's reporter image so the media links name the
+      # site paths collect copies under evidence/ (capability-report#398 will make it go away).
+      - id: site-media
         if: needs.plan.outputs.evaluators_run == 'true'
-        with:
-          pattern: vra-*-evaluator-results-*
-          path: downloaded/evaluator-results
-      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
-        if: needs.plan.outputs.evaluators_run == 'true'
-        with:
-          version: '0.13.13'
-          python-version: '3.12.16'
-      - name: capability-verifier
-        if: needs.plan.outputs.evaluators_run == 'true'
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          repository: Living-Proof-Labs/capability-verifier
-          ref: 5f3f61f13c8cfc57d51cf5f2c7f7be7be08151f3 # v5.0.3
-          path: capability-verifier
-          persist-credentials: false
-      - name: Install capability-verifier
-        if: needs.plan.outputs.evaluators_run == 'true'
-        working-directory: capability-verifier
-        run: uv sync --locked
-      - id: evaluators
-        if: needs.plan.outputs.evaluators_run == 'true'
-        working-directory: capability-verifier
         env:
-          PYTHONPATH: src
           INPUT_PLAN_PATH: ${{ github.workspace }}/artifacts/verification-plan/plan.json
           INPUT_DOWNLOAD_ROOT: ${{ github.workspace }}/downloaded
-          INPUT_EVALUATORS: ${{ inputs.evaluators }}
-          INPUT_CALLER_ROOT: ${{ github.workspace }}/caller
-        run: uv run --no-sync python "${{ github.workspace }}/action/src/evaluators_run.py"
+        run: python3 "${{ github.workspace }}/action/src/site_media.py"
       - name: Upload the evaluated capability reports
         if: needs.plan.outputs.evaluators_run == 'true'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -427,6 +403,3 @@ jobs:
           path: ${{ inputs.output-dir }}
           retention-days: 30
           if-no-files-found: error
-      - name: Fail when an evaluator declaration produced no provenance
-        if: steps.evaluators.outputs.failed == 'true'
-        run: exit 1

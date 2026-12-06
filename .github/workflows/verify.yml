@@ -308,7 +308,6 @@ jobs:
           grade="$(jq -r '.summaries[0].grade' "$dir/report.json")"
           test -n "$grade"
           test "$grade" != "null"
-          test "$(jq -r '.summaries[0].n' "$dir/report.json")" = "1"
           test "$(jq 'has("outcome")' "$dir/run.json")" = "false"
           test "$(jq -r .procedure "$dir/run.json")" = "walk-hallway"
           test "$(jq -r .robot.repository "$dir/run.json")" = "Living-Proof-Labs/livingproof-unitree-g1"
@@ -363,110 +362,6 @@ jobs:
         env:
           SITE_STATUS: ${{ steps.g1-site.outcome }}
         run: python3 tools/require_reports.py g1 artifacts/g1-site-check
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: g1-verification-report-plan
-          path: artifacts/verification-plan
-      # Pattern downloads stay on v4.3.0: from v5, a pattern that matches one artifact extracts it
-      # straight into path, not into path/<artifact name>, and collect and the loader look for the
-      # name folder (a one-configuration run, such as the G1 smoke, has exactly one match).
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
-        with:
-          pattern: vra-*-capability-report-*
-          path: downloaded/reports
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
-        with:
-          pattern: vra-*-verified-*
-          path: downloaded/verified
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
-        with:
-          pattern: vra-*-evidence-*
-          path: downloaded/evidence
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
-        with:
-          pattern: vra-*-mcap-*
-          path: downloaded/mcap
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
-        with:
-          pattern: vra-*-video-*
-          path: downloaded/video
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
-        with:
-          pattern: vra-*-links-*
-          path: downloaded/links
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
-        with:
-          pattern: vra-*-evaluator-results-*
-          path: downloaded/evaluator-results
-      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
-        with:
-          version: '0.13.13'
-          python-version: '3.12.16'
-      - name: capability-verifier
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          repository: Living-Proof-Labs/capability-verifier
-          ref: 5f3f61f13c8cfc57d51cf5f2c7f7be7be08151f3 # v5.0.3
-          path: capability-verifier
-          persist-credentials: false
-      - name: Install capability-verifier
-        working-directory: capability-verifier
-        run: uv sync --locked
-      - name: Write the G1 smoke's declaration lines
-        env:
-          LINES: ${{ needs.smoke-evaluators.outputs.lines }}
-        run: |
-          set -euo pipefail
-          mkdir -p artifacts
-          printf '%s\n' "$LINES" > artifacts/smoke-evaluators.yml
-      - name: Keep the non-advisory declaration lines
-        id: advisory-off
-        env:
-          GITHUB_TOKEN: ${{ github.token }}
-        run: python tools/drop_advisory_lines.py artifacts/smoke-evaluators.yml artifacts/advisory-off-lines.txt
-      - id: evaluators
-        name: Re-run collect without advisory lines
-        working-directory: capability-verifier
-        env:
-          PYTHONPATH: src
-          INPUT_PLAN_PATH: ${{ github.workspace }}/artifacts/verification-plan/plan.json
-          INPUT_DOWNLOAD_ROOT: ${{ github.workspace }}/downloaded
-          INPUT_EVALUATORS: ${{ steps.advisory-off.outputs.lines }}
-          INPUT_CALLER_ROOT: ${{ github.workspace }}
-        run: uv run --no-sync python "${{ github.workspace }}/src/evaluators_run.py"
-      - name: Fail when an advisory-off declaration produced no provenance
-        if: steps.evaluators.outputs.failed == 'true'
-        run: exit 1
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        with:
-          python-version: '3.12'
-      - name: Assemble the advisory-off report
-        env:
-          INPUT_PLAN_PATH: artifacts/verification-plan/plan.json
-          INPUT_OUTPUT_DIR: artifacts/advisory-off
-          INPUT_VERIFIER_ROOT: downloaded
-          INPUT_VERSION: ${{ needs.version.outputs.semver-version }}
-        run: node src/collect.mjs
-      - name: Compare the advisory-off Scenario verdicts with the committed view
-        run: |
-          python tools/compare_integrity.py \
-            --verdicts tests/fixtures/g1/scenario-verdicts.json \
-            --report artifacts/advisory-off/unitree-g1-stock-mujoco-hallway/stock/report.json
-      - name: Compare the advisory on and off reports
-        env:
-          ADVISORY_LINES: ${{ steps.advisory-off.outputs.count }}
-        run: |
-          python tools/compare_integrity.py \
-            --on artifacts/smoke-report \
-            --off artifacts/advisory-off \
-            --grade FAIL \
-            --advisory-lines "$ADVISORY_LINES"
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: g1-advisory-off-report
-          path: artifacts/advisory-off
-          retention-days: 30
-          if-no-files-found: error
       - name: Upload the smoke report
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

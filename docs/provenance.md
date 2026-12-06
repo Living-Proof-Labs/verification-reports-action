@@ -16,7 +16,7 @@ The plan job in [`.github/workflows/report.yml`](../.github/workflows/report.yml
 
 No evaluator is one of these pins. Every `evaluators` entry in the lock is ignored, the Scenario entry too. The caller's `evaluators` input declares each evaluator, Scenario and Run Integrity (`livingproof-evaluator-run`) alike, and capability-verifier resolves, installs and runs them. The plan prints one notice when the lock has an entry and does not name it. An empty input declares none.
 
-The tag is read from the definition when the definition has one, and otherwise from the lock. The image name passed to the trial is `ghcr.io/living-proof-labs/capability-verifier-hallway` or `ghcr.io/living-proof-labs/livingproof-capability-report`. The lock does not name it.
+The tag is read from the definition when the definition has one, and otherwise from the lock. The image name passed to the trial is `ghcr.io/living-proof-labs/capability-verifier` or `ghcr.io/living-proof-labs/livingproof-capability-report`. The lock does not name it.
 
 ## Checks
 
@@ -29,7 +29,7 @@ For each input the plan asks GitHub for the Release named by the tag, peels the 
 
 `contents: read` is the workflow permission. The plan does not ask for `attestations: read`, because every caller of this reusable workflow would have to grant that permission before the plan job could start.
 
-The capability-verifier `uses:` lines stay a full commit SHA. GitHub rejects an expression there, so the plan cannot swap the called workflow. After the tag peels, that commit must be `5f3f61f13c8cfc57d51cf5f2c7f7be7be08151f3` (`v5.0.3`). Any other commit fails before a trial. A Renovate verifier bump moves every site that names the release in one pull request: its GitHub Actions manager moves the `uses:` lines, and the custom manager in `renovate.json` moves the SHA and tag constants in `src/definitions.mjs`, the verifier checkout `ref:` lines in `report.yml` and `verify.yml`, the SHA named here and in the decision record, and the smoke lock's verifier tag. A release that changes what the Action must do still needs a code change in that pull request. The lock's verifier tag must peel to the same commit. No lock hash is rewritten.
+The capability-verifier `uses:` lines stay a full commit SHA. GitHub rejects an expression there, so the plan cannot swap the called workflow. After the tag peels, that commit must be `60d56c04392d7b2a5640f3e15bf8f896ab6db830` (`v6.4.19`). Any other commit fails before a trial. A Renovate verifier bump moves every site that names the release in one pull request: its GitHub Actions manager moves the `uses:` lines, and the custom manager in `renovate.json` moves the SHA and tag constants in `src/definitions.mjs`, the SHA named here and in the decision record, and the smoke lock's verifier tag. A release that changes what the Action must do still needs a code change in that pull request. The lock's verifier tag must peel to the same commit. No lock hash is rewritten.
 
 ## Tag bump
 
