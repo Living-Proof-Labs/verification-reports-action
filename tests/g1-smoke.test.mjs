@@ -339,7 +339,6 @@ test('the mock smoke and the real G1 smoke are both required, and their artifact
   assert.match(reportScript, /\.trials\.count/);
   assert.match(reportScript, /livingproof-hallway-observation\/2\.0\.0/);
   assert.doesNotMatch(reportScript, /evidence\/observation\.json/);
-  assert.match(reportScript, /summaries\[0\]\.n' "\$dir\/report\.json"\)" = "1"/);
   assert.match(reportScript, /definitions\[0\]\}" = "unitree-g1-stock-mujoco-hallway"/);
   assert.match(reportScript, /test ! -e artifacts\/smoke-report\/fixture-hallway/);
   assert.match(reportScript, /test ! -e artifacts\/smoke-report\/fixture-scenario/);

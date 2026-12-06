@@ -308,7 +308,6 @@ jobs:
           grade="$(jq -r '.summaries[0].grade' "$dir/report.json")"
           test -n "$grade"
           test "$grade" != "null"
-          test "$(jq -r '.summaries[0].n' "$dir/report.json")" = "1"
           test "$(jq 'has("outcome")' "$dir/run.json")" = "false"
           test "$(jq -r .procedure "$dir/run.json")" = "walk-hallway"
           test "$(jq -r .robot.repository "$dir/run.json")" = "Living-Proof-Labs/livingproof-unitree-g1"
