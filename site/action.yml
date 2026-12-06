@@ -134,6 +134,7 @@ runs:
       shell: bash
       env:
         SITE_ACTION_PATH: ${{ github.action_path }}
+        INSTALL: ${{ inputs.install }}
       run: bash "$SITE_ACTION_PATH/../tools/use-image-reporter.sh"
     - name: Restore history and build reports section
       id: build
