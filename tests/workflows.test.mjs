@@ -86,11 +86,11 @@ test('the report workflow calls both verifier procedures and passes no secrets',
   const walkHallway = reportYml.slice(reportYml.indexOf('\n  walk-hallway:\n'), reportYml.indexOf('\n  scenario:\n'));
   const scenario = reportYml.slice(reportYml.indexOf('\n  scenario:\n'), reportYml.indexOf('\n  collect:\n'));
   for (const input of ['verifier-commit', 'verifier-image', 'reporter-image']) {
-    const line = `${input}: \${{ matrix.${input.replaceAll('-', '_')} }}`;
+    const line = `${input}: \${{ matrix.${input === 'verifier-image' ? 'livingproof_image' : input.replaceAll('-', '_')} }}`;
     assert.match(walkHallway, new RegExp(line.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
     assert.match(scenario, new RegExp(line.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
   }
-  assert.doesNotMatch(reportYml, /secrets:/);
+  assert.doesNotMatch(reportYml, /shared-trial-image|matrix\.verifier_image|secrets:/);
   assert.match(reportYml, /^permissions:\n {2}contents: read\njobs:/m);
   assert.match(
     reportYml,

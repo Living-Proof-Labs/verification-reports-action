@@ -1,11 +1,23 @@
 // SPDX-License-Identifier: Apache-2.0
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { matrixFor, planDefinitions, ReportError } from './definitions.mjs';
 import { resolveCallerEvaluators } from './evaluators.mjs';
 import { githubProvenanceClient } from './github-provenance.mjs';
 import { writeGithubOutput } from './github-output.mjs';
 import { assertPinnedInputs, fixtureProvenance, ignoredEvaluatorNotice, resolvedTrialInputs } from './provenance.mjs';
+
+// Rendering already uses this Renovate-managed pin. Trials use the same pin,
+// not a separate image resolved from the Verifier workflow release.
+function livingProofImage() {
+  const dockerfile = readFileSync(new URL('../tools/image-reporter/Dockerfile', import.meta.url), 'utf8');
+  const stages = dockerfile.split(/\r?\n/).filter(line => /^\s*FROM\b/i.test(line));
+  const image = stages.length === 1
+    ? /^FROM (ghcr\.io\/living-proof-labs\/livingproof:\d+\.\d+\.\d+@sha256:[0-9a-f]{64})$/.exec(stages[0])?.[1]
+    : null;
+  if (!image) throw new ReportError('The Living Proof runtime must be pinned by release tag and digest.');
+  return image;
+}
 
 export async function writePlan(env = process.env, root = process.cwd(), client = null) {
   const inputs = {
@@ -24,7 +36,9 @@ export async function writePlan(env = process.env, root = process.cwd(), client 
     else item.provenance = await assertPinnedInputs(item, resolver);
   }
   const verifierCount = plan.definitions.filter((item) => item.execution === 'capability-verifier').length;
+  const trialImage = verifierCount > 0 ? livingProofImage() : null;
   const serialised = {
+    ...(trialImage ? { trialImage } : {}),
     evaluators: { lines: declared.lines, input: declared.input },
     robot: plan.robot,
     definitions: plan.definitions.map((item) => ({
@@ -48,8 +62,8 @@ export async function writePlan(env = process.env, root = process.cwd(), client 
   mkdirSync(path.dirname(planPath), { recursive: true });
   writeFileSync(planPath, `${JSON.stringify(serialised, null, 2)}\n`, 'utf8');
   const fixture = matrixFor(plan, 'fixture');
-  const hallway = trialMatrix(plan, 'walk-hallway');
-  const scenario = trialMatrix(plan, 'scenario');
+  const hallway = trialMatrix(plan, 'walk-hallway', trialImage);
+  const scenario = trialMatrix(plan, 'scenario', trialImage);
   const outputs = {
     fixture: JSON.stringify(fixture),
     fixture_count: String(fixture.length),
@@ -80,10 +94,10 @@ async function assertRunRef(robot, resolver) {
   }
 }
 
-function trialMatrix(plan, procedure) {
+function trialMatrix(plan, procedure, trialImage) {
   return matrixFor(plan, 'capability-verifier', procedure).map((row) => {
     const item = plan.definitions.find((entry) => entry.id === row.id);
-    return { ...row, ...resolvedTrialInputs(item?.provenance) };
+    return { ...row, ...resolvedTrialInputs(item?.provenance), livingproof_image: trialImage };
   });
 }
 

@@ -13,12 +13,11 @@ const SHA = /^[0-9a-f]{40}$/;
 const HEX64 = /^[0-9a-f]{64}$/;
 const DIGEST = /^sha256:[0-9a-f]{64}$/;
 
-export const VERIFIER_IMAGE = 'ghcr.io/living-proof-labs/capability-verifier';
 const REPORTER_IMAGE = 'ghcr.io/living-proof-labs/livingproof-capability-report';
 
 /**
  * The tag is what people edit. capability-verifier takes the resolved verifier
- * commit, verifier image and reporter image as workflow inputs. Those lock
+ * commit, shared runtime image and reporter image as workflow inputs. Those lock
  * fields are refused when present. The fields it still reads from the lock stay,
  * and must match the resolved tag. Declaration lines from the caller evaluators
  * input own every evaluator, Scenario included: a lock evaluators entry is ignored.
@@ -34,9 +33,8 @@ const SPECS = [
     name: 'capability-verifier',
     lockField: 'releases.verifier',
     expectedRepository: 'Living-Proof-Labs/capability-verifier',
-    kind: 'image',
+    kind: 'source',
     workflow: true,
-    defaultImage: VERIFIER_IMAGE,
     fields: { repository: 'required', tag: 'required' },
     rejected: ['commit', 'image', 'digest'],
     read: (lock, sources) => fromRelease(lock.releases?.verifier, sources?.releases?.verifier),
@@ -396,8 +394,6 @@ export function sameRepository(left, right) {
   return a.length > 0 && a.toLowerCase() === b.toLowerCase();
 }
 
-const VERIFIER_IMAGE_INPUT =
-  /^ghcr\.io\/living-proof-labs\/capability-verifier:(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)@sha256:[0-9a-f]{64}$/;
 const REPORTER_IMAGE_INPUT =
   /^ghcr\.io\/living-proof-labs\/livingproof-capability-report:(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)@sha256:[0-9a-f]{64}$/;
 
@@ -426,9 +422,8 @@ export function lockReporterImage(records) {
 }
 
 /**
- * The three inputs the capability-verifier trial workflows take from the plan.
- * Built from the commits and image digests the action already resolved from the
- * tags. No evaluator is among them: those arrive as declaration lines.
+ * The lock-derived inputs the capability-verifier trial workflows take from the plan.
+ * Built from the Verifier source commit and Reporter image digest resolved from the tags. No evaluator is among them: those arrive as declaration lines.
  */
 export function resolvedTrialInputs(records) {
   const byName = new Map((records ?? []).map((record) => [record.name, record]));
@@ -447,7 +442,6 @@ export function resolvedTrialInputs(records) {
   }
   return {
     verifier_commit: verifier.commit,
-    verifier_image: imageInput(VERIFIER_IMAGE, verifier.tag, verifier.digest, 'verifier-image', VERIFIER_IMAGE_INPUT),
     reporter_image: lockReporterImage(records),
   };
 }

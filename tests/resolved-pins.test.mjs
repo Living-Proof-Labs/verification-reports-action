@@ -5,7 +5,6 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import { VERIFIER_WORKFLOW_SHA, VERIFIER_WORKFLOW_TAG } from '../src/definitions.mjs';
-import { imageDigestFromBody } from '../src/github-provenance.mjs';
 import { writePlan } from '../src/plan.mjs';
 import { resolvePin } from '../src/github-provenance.mjs';
 import { checkPin, collectPins, resolvedTrialInputs } from '../src/provenance.mjs';
@@ -84,8 +83,6 @@ function recordedByName(id) {
 
 function passReal(lock, mutate = () => {}) {
   const recorded = recordedByName();
-  const verifierDigest = imageDigestFromBody(RELEASE.body, RELEASE.image);
-  assert.equal(verifierDigest, RELEASE.digest);
   const pins = collectPins(item(lock));
   const records = [];
   for (const pin of pins) {
@@ -93,7 +90,7 @@ function passReal(lock, mutate = () => {}) {
     const evidence = evidenceFor(
       pin,
       pin.name === 'capability-verifier'
-        ? { commit: RELEASE.tagCommit, digest: verifierDigest }
+        ? { commit: RELEASE.tagCommit, digest: RELEASE.digest }
         : { commit: expected.commit, digest: expected.digest }
     );
     mutate(pin, evidence);
@@ -142,20 +139,19 @@ test('a verifier release whose tag peels to a different commit than the workflow
   }
 });
 
-test('a one-line verifier tag edit on the real lock passes the pinned commit and image', () => {
+test('a one-line verifier tag edit on the real lock passes the pinned source commit', () => {
   const lock = dropPassedFields(realLock());
   assert.equal(lock.releases.verifier.tag, 'v2.11.4');
   lock.releases.verifier.tag = VERIFIER_WORKFLOW_TAG;
   const records = passReal(lock);
   const inputs = resolvedTrialInputs(records);
   assert.equal(inputs.verifier_commit, RELEASE.tagCommit);
-  assert.equal(inputs.verifier_image, `${RELEASE.image}:${RELEASE.tag.slice(1)}@${RELEASE.digest}`);
   const reporter = recordedByName().get('livingproof-capability-report');
   assert.equal(
     inputs.reporter_image,
     `ghcr.io/living-proof-labs/livingproof-capability-report:3.15.4@${reporter.digest}`
   );
-  assert.deepEqual(Object.keys(inputs).sort(), ['reporter_image', 'verifier_commit', 'verifier_image']);
+  assert.deepEqual(Object.keys(inputs).sort(), ['reporter_image', 'verifier_commit']);
   assert.equal(lock.releases.runner.commit, realLock().releases.runner.commit);
 });
 
@@ -283,10 +279,6 @@ test('resolved trial inputs reject a commit or image ref capability-verifier wou
     record.name === 'capability-verifier' ? { ...record, commit: 'abc' } : record
   );
   assert.throws(() => resolvedTrialInputs(brokenCommit), /verifier-commit is not a resolved commit/);
-  const brokenImage = records.map((record) =>
-    record.name === 'capability-verifier' ? { ...record, digest: 'sha256:zzzz' } : record
-  );
-  assert.throws(() => resolvedTrialInputs(brokenImage), /verifier-image is not a resolved image ref/);
   const brokenReporter = records.map((record) =>
     record.name === 'livingproof-capability-report' ? { ...record, digest: 'not-a-digest' } : record
   );
@@ -322,6 +314,10 @@ test('a one-line verifier tag edit is what the plan passes, and the lock file is
       root,
       {
         async resolve(pin) {
+          if (pin.name === 'capability-verifier') {
+            assert.equal(pin.kind, 'source');
+            assert.equal(pin.image, '');
+          }
           const recorded = recordedByName().get(pin.name);
           const commit = pin.name === 'capability-verifier' ? RELEASE.tagCommit : recorded.commit;
           const digest = pin.name === 'capability-verifier' ? RELEASE.digest : recorded.digest;
@@ -333,7 +329,11 @@ test('a one-line verifier tag edit is what the plan passes, and the lock file is
     const scenario = JSON.parse(planned.outputs.scenario);
     assert.equal(scenario.length, 1);
     assert.equal(scenario[0].verifier_commit, RELEASE.tagCommit);
-    assert.equal(scenario[0].verifier_image, `${RELEASE.image}:${RELEASE.tag.slice(1)}@${RELEASE.digest}`);
+    const sharedImage = readFileSync(new URL('../tools/image-reporter/Dockerfile', import.meta.url), 'utf8')
+      .split('\n').find(line => line.startsWith('FROM ')).slice(5);
+    assert.equal(scenario[0].livingproof_image, sharedImage);
+    assert.equal(planned.plan.trialImage, sharedImage);
+    assert.equal('verifier_image' in scenario[0], false);
     assert.equal(planned.outputs.evaluators_run, 'true');
     assert.match(planned.outputs.evaluators, /@v1\.9\.0\//);
     assert.match(planned.outputs.evaluators, /livingproof-evaluator-scenario@v1\.6\.0\/livingproof-evaluator\.json/);
@@ -456,7 +456,7 @@ test('null is refused for each dropped lock field', () => {
   }
 });
 
-test('a null image digest is refused before a record is returned', () => {
+test('a null source digest is refused before a record is returned', () => {
   const lock = dropPassedFields(realLock());
   lock.releases.verifier.tag = VERIFIER_WORKFLOW_TAG;
   const verifier = collectPins(item(lock)).find((pin) => pin.name === 'capability-verifier');
@@ -482,17 +482,6 @@ function trialRecords() {
     { name: 'livingproof-capability-report', tag: 'v3.15.4', commit: 'b'.repeat(40), digest: `sha256:${'cd'.repeat(32)}` },
   ];
 }
-
-test('resolved trial inputs refuse a verifier image with trailing bytes or uppercase hex', () => {
-  const trailing = trialRecords().map((record) =>
-    record.name === 'capability-verifier' ? { ...record, digest: `sha256:${'ab'.repeat(32)}trailing` } : record
-  );
-  assert.throws(() => resolvedTrialInputs(trailing), /verifier-image is not a resolved image ref/);
-  const uppercase = trialRecords().map((record) =>
-    record.name === 'capability-verifier' ? { ...record, digest: `sha256:${'AB'.repeat(32)}` } : record
-  );
-  assert.throws(() => resolvedTrialInputs(uppercase), /verifier-image is not a resolved image ref/);
-});
 
 test('resolved trial inputs refuse a reporter image with trailing bytes or uppercase hex', () => {
   const trailing = trialRecords().map((record) =>
@@ -571,7 +560,7 @@ test('resolved trial inputs refuse each missing record on its own', () => {
 
 test('resolved trial inputs do not need, name, or read a Scenario record', () => {
   const inputs = resolvedTrialInputs(trialRecords());
-  assert.deepEqual(Object.keys(inputs).sort(), ['reporter_image', 'verifier_commit', 'verifier_image']);
+  assert.deepEqual(Object.keys(inputs).sort(), ['reporter_image', 'verifier_commit']);
   const withBroken = [
     ...trialRecords(),
     { name: 'livingproof-evaluator-scenario', tag: 'v1.5.3', commit: 'abc', digest: 'nope' },

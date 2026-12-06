@@ -537,10 +537,7 @@ test('a tag bump that leaves the lock commit and digest fails before a plan is w
     const scenario = JSON.parse(planned.outputs.scenario);
     assert.equal(scenario[0].reporter_image, `ghcr.io/living-proof-labs/livingproof-capability-report:3.16.0@${newDigest}`);
     assert.equal(scenario[0].verifier_commit, COMMIT);
-    assert.equal(
-      scenario[0].verifier_image,
-      `ghcr.io/living-proof-labs/capability-verifier:${VERIFIER_WORKFLOW_TAG.slice(1)}@${IMAGE}`
-    );
+    assert.match(scenario[0].livingproof_image, /^ghcr\.io\/living-proof-labs\/livingproof:/);
     assert.equal('evaluator_commit' in scenario[0], false);
     await assert.rejects(
       () =>
@@ -930,7 +927,7 @@ test('the reporter v3.15.4 notes digest is read from image@sha256', () => {
 test('the image digest is the hash of the manifest bytes', async () => {
   const manifest = Buffer.from('{"schemaVersion":2,"mediaType":"application/vnd.oci.image.index.v1+json"}\n');
   const hashed = `sha256:${createHash('sha256').update(manifest).digest('hex')}`;
-  const pin = collectPins(item()).find((entry) => entry.name === 'capability-verifier');
+  const pin = collectPins(item()).find((entry) => entry.name === 'livingproof-capability-report');
   function respond(status, body, headers = {}, raw = null) {
     return {
       status,
@@ -964,7 +961,7 @@ test('the image digest is the hash of the manifest bytes', async () => {
           return fetchImpl(url);
         },
       }),
-    /capability-verifier: image digest mismatch/
+    /livingproof-capability-report: image digest mismatch/
   );
 });
 

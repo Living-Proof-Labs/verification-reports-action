@@ -4,7 +4,6 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { parseToml, VERIFIER_WORKFLOW_TAG } from '../src/definitions.mjs';
 import { checkPin, collectPins, ignoredEvaluatorNotice, resolvedTrialInputs } from '../src/provenance.mjs';
-import { imageDigestFromBody } from '../src/github-provenance.mjs';
 import { verifierRelease } from './verifier-release.mjs';
 
 // Commits and digests recorded from a read-only live resolve on 2026-11-24.
@@ -90,7 +89,7 @@ for (const id of LOCKS) {
               ...evidenceFor(pin, {
                 ...expected,
                 commit: VERIFIER_RELEASE.tagCommit,
-                digest: imageDigestFromBody(VERIFIER_RELEASE.body, VERIFIER_RELEASE.image),
+                digest: VERIFIER_RELEASE.digest,
               }),
               publishedCommit: null,
             }

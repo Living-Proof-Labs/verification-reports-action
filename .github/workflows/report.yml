@@ -4,7 +4,7 @@
 # Plan resolves every pinned release from its tag and refuses before any trial
 # when the tag, commit, digest, or attestation does not match. A tag that peels
 # to a commit other than the capability-verifier SHA above is refused there too.
-# The resolved verifier commit, verifier image and reporter image are passed as
+# The resolved Verifier commit, Living Proof runtime and Reporter image are passed as
 # workflow inputs. The lock cannot carry those fields. No evaluator is named here:
 # the trial workflows run every declared evaluator, Scenario included, from the
 # `evaluators` lines.
@@ -242,14 +242,14 @@ jobs:
       fail-fast: false
       matrix:
         include: ${{ fromJSON(needs.plan.outputs.hallway) }}
-    uses: Living-Proof-Labs/capability-verifier/.github/workflows/walk-hallway.yml@167dbd1cdcad925cf4c10ee80f65443db3db292d # v6.4.21
+    uses: Living-Proof-Labs/capability-verifier/.github/workflows/walk-hallway.yml@65dc132edbc6192c2791458562b9ed89bc95b074 # v6.4.22
     with:
       repository: ${{ matrix.repository }}
       ref: ${{ matrix.ref }}
       configurations: ${{ matrix.configurations }}
       verification-lock: ${{ matrix.lock }}
       verifier-commit: ${{ matrix.verifier_commit }}
-      verifier-image: ${{ matrix.verifier_image }}
+      verifier-image: ${{ matrix.livingproof_image }}
       reporter-image: ${{ matrix.reporter_image }}
       artifact-prefix: ${{ matrix.artifact_prefix }}
       check: false
@@ -268,14 +268,14 @@ jobs:
       fail-fast: false
       matrix:
         include: ${{ fromJSON(needs.plan.outputs.scenario) }}
-    uses: Living-Proof-Labs/capability-verifier/.github/workflows/scenario.yml@167dbd1cdcad925cf4c10ee80f65443db3db292d # v6.4.21
+    uses: Living-Proof-Labs/capability-verifier/.github/workflows/scenario.yml@65dc132edbc6192c2791458562b9ed89bc95b074 # v6.4.22
     with:
       repository: ${{ matrix.repository }}
       ref: ${{ matrix.ref }}
       configurations: ${{ matrix.configurations }}
       verification-lock: ${{ matrix.lock }}
       verifier-commit: ${{ matrix.verifier_commit }}
-      verifier-image: ${{ matrix.verifier_image }}
+      verifier-image: ${{ matrix.livingproof_image }}
       reporter-image: ${{ matrix.reporter_image }}
       artifact-prefix: ${{ matrix.artifact_prefix }}
       check: false
