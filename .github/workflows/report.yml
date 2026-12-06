@@ -242,7 +242,7 @@ jobs:
       fail-fast: false
       matrix:
         include: ${{ fromJSON(needs.plan.outputs.hallway) }}
-    uses: Living-Proof-Labs/capability-verifier/.github/workflows/walk-hallway.yml@623b246fb6f153d010e151f2ae28506dd13eaddd # v6.5.1
+    uses: Living-Proof-Labs/capability-verifier/.github/workflows/walk-hallway.yml@b1922645811bd2c91750bf6e5e9cbc65cc6548ed # v6.6.0
     with:
       repository: ${{ matrix.repository }}
       ref: ${{ matrix.ref }}
@@ -268,7 +268,7 @@ jobs:
       fail-fast: false
       matrix:
         include: ${{ fromJSON(needs.plan.outputs.scenario) }}
-    uses: Living-Proof-Labs/capability-verifier/.github/workflows/scenario.yml@623b246fb6f153d010e151f2ae28506dd13eaddd # v6.5.1
+    uses: Living-Proof-Labs/capability-verifier/.github/workflows/scenario.yml@b1922645811bd2c91750bf6e5e9cbc65cc6548ed # v6.6.0
     with:
       repository: ${{ matrix.repository }}
       ref: ${{ matrix.ref }}
