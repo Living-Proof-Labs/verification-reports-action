@@ -20,7 +20,7 @@ Every published report is listed at <https://docs.livingprooflabs.com/verificati
 
 ## Quick start
 
-Add one job to the workflow in your robot repository. Pin the action to a release so your reports don't change under you. Use `@vX.Y.Z`, or for the strictest pin, the release's 40-character commit SHA with a `# vX.Y.Z` comment. The calling job needs `contents: read`, and `pull-requests: write`, because the verifier's optional PR-comment step declares it. Nothing is posted unless you set `comment: true`.
+Add one job to the workflow in your robot repository. Pin the action to a release so your reports don't change under you. Use `@vX.Y.Z`, or for the strictest pin, the release's 40-character commit SHA with a `# vX.Y.Z` comment. The calling job needs only `contents: read`. Nothing is posted to the pull request; results are in the report.
 
 ```yaml
 name: Verification report
@@ -34,7 +34,6 @@ jobs:
   report:
     permissions:
       contents: read
-      pull-requests: write
     uses: Living-Proof-Labs/verification-reports-action/.github/workflows/report.yml@vX.Y.Z
     with:
       definitions: verifications/*.toml
@@ -54,7 +53,6 @@ jobs:
   report:
     permissions:
       contents: read
-      pull-requests: write
     uses: Living-Proof-Labs/verification-reports-action/.github/workflows/report.yml@vX.Y.Z
     with:
       definitions: verifications/*.toml
@@ -123,7 +121,6 @@ Leave `evaluators` empty when the run should not declare any. An evaluator that 
 | `repository` | No | caller | Another robot repository. `ref` must then be that repository's full commit SHA. |
 | `ref` | No | caller SHA | The ref under test: the robot commit, or, with no `repository`, an existing `vX.Y.Z` release tag that points at the caller SHA (otherwise the run fails). Each `run.json` records it as given in `ref`; a fixture run records its commit. Leave it empty until the tag exists. |
 | `media` | No | `true` | Record MCAP and video when capability-verifier records them. |
-| `comment` | No | `false` | Ask capability-verifier to comment on a same-repository pull request. The comment job declares `pull-requests: write`. With this false it never writes. |
 | `evaluators` | No | empty | Path in the caller repository, or the declaration list itself. Empty means no evaluators. |
 
 ### Outputs

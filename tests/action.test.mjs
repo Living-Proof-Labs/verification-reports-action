@@ -38,7 +38,7 @@ test('action.yml keeps the composite contract aligned with the workflow', () => 
   assert.match(actionYml, /^name:\s+Living Proof Verification Reports/m);
   assert.match(actionYml, /^  using:\s+composite/m);
   // `evaluators` is a workflow_call input. The composite action does not read it.
-  for (const key of ['definitions', 'output-dir', 'version', 'repository', 'ref', 'media', 'comment']) {
+  for (const key of ['definitions', 'output-dir', 'version', 'repository', 'ref', 'media']) {
     assert.match(actionYml, new RegExp(`^\\s+${key}:`, 'm'));
     assert.match(workflow, new RegExp(`^\\s+${key}:`, 'm'));
     assert.match(readme, new RegExp(`\\| \`${key}\` \\|`));

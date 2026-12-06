@@ -49,7 +49,6 @@ test('the published G1 report runs after the release, from its version', () => {
   assert.match(g1, new RegExp(`^ {6}ref: ${G1_COMMIT}$`, 'm'));
   assert.match(g1, /^ {6}artifact-name: g1-verification-report$/m);
   assert.match(g1, /^ {6}evaluators: evaluators\.yml$/m);
-  assert.match(g1, /^ {6}pull-requests: write$/m);
 });
 
 test('production publishes the report from this run, not a pre-release Verify run', () => {
@@ -74,7 +73,6 @@ test('the docs deploy runs only when this push published v<version> at github.sh
   ]) {
     assert.ok(gate.includes(term), term);
   }
-  assert.match(deploy, /^ {6}pull-requests: write$/m);
   assert.match(deploy, /^ {6}release_version: \$\{\{ needs\.release\.outputs\.version \}\}$/m);
   assert.match(deploy, /^ {6}release_commit: \$\{\{ needs\.release\.outputs\.commit \}\}$/m);
 });

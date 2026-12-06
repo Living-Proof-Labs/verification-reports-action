@@ -6,7 +6,7 @@ The [README](../index.md) is the short tour: what the action does, a caller job,
 
 ## Caller job
 
-Pin [`.github/workflows/report.yml`](https://github.com/Living-Proof-Labs/verification-reports-action/blob/main/.github/workflows/report.yml) to a release tag, or to a full commit SHA with a `# vX.Y.Z` comment. The calling job grants `contents: read` and `pull-requests: write`. With `comment: false` the comment job never writes. `merge_group` works when the caller workflow listens for it; the robot commit is that event's SHA.
+Pin [`.github/workflows/report.yml`](https://github.com/Living-Proof-Labs/verification-reports-action/blob/main/.github/workflows/report.yml) to a release tag, or to a full commit SHA with a `# vX.Y.Z` comment. The calling job grants only `contents: read`. `merge_group` works when the caller workflow listens for it; the robot commit is that event's SHA.
 
 ```yaml
 name: Verification report
@@ -22,7 +22,6 @@ jobs:
   report:
     permissions:
       contents: read
-      pull-requests: write
     uses: Living-Proof-Labs/verification-reports-action/.github/workflows/report.yml@<commit> # vX.Y.Z
     with:
       definitions: verifications/*.toml
