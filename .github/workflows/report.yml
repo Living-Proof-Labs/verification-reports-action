@@ -239,6 +239,7 @@ jobs:
           INPUT_DEFINITION: ${{ matrix.definition }}
           INPUT_OUTPUT_DIR: ${{ github.workspace }}/artifacts/fixture-out
           INPUT_VERSION: ${{ inputs.version }}
+          INPUT_INSTALL_JSON: ${{ steps.reporter.outputs.install-json }}
         run: node "${{ github.workspace }}/action/src/fixture-run.mjs"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

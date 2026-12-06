@@ -248,3 +248,26 @@ function exists(file) {
     throw error;
   }
 }
+
+test('runAction records the install step output in each fixture run.json, verbatim (#214)', () => {
+  const tempRoot = mkdtempSync(path.join(tmpdir(), 'vra-run-install-'));
+  try {
+    const output = '{"installed": [{"name": "livingproof-capability-report", "version": "5.1.0"}]}\n';
+    const installJson = path.join(tempRoot, 'livingproof-install.json');
+    writeFileSync(installJson, output);
+    const runs = (outputDir, extra) => {
+      runAction(callerEnv({ INPUT_OUTPUT_DIR: outputDir, ...extra }));
+      return ['fixture-hallway', 'fixture-scenario'].map((id) =>
+        JSON.parse(readFileSync(path.join(outputDir, id, 'stock', 'run.json'), 'utf8'))
+      );
+    };
+    for (const run of runs(path.join(tempRoot, 'with'), { INPUT_INSTALL_JSON: installJson })) {
+      assert.deepEqual(run.install, JSON.parse(output));
+    }
+    for (const run of runs(path.join(tempRoot, 'without'), { INPUT_INSTALL_JSON: '' })) {
+      assert.equal(Object.hasOwn(run, 'install'), false);
+    }
+  } finally {
+    rmSync(tempRoot, { recursive: true, force: true });
+  }
+});

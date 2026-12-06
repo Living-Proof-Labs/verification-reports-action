@@ -1,5 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 import assert from 'node:assert/strict';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
 import test from 'node:test';
 import { buildRunRecord } from '../src/report.mjs';
 
@@ -42,4 +45,28 @@ test('buildRunRecord links the tested repository commit, not the caller', () => 
   assert.equal(record.commit.url.includes('verification-reports-action'), false);
   assert.equal(record.robot.repository, ROBOT);
   assert.equal(record.robot.url, `https://github.com/${ROBOT}/tree/${SHA}`);
+});
+
+test('run.json holds the livingproof install --json output as written, and no install field without it (#214)', () => {
+  const work = mkdtempSync(path.join(tmpdir(), 'vra-install-record-'));
+  try {
+    const output = '{"installed": [{"name": "livingproof-capability-report", "version": "5.1.0"}, {"name": "other", "version": "2.0.0"}]}\n';
+    const file = path.join(work, 'livingproof-install.json');
+    writeFileSync(file, output);
+    const item = {
+      id: 'fixture-hallway',
+      path: 'verifications/fixture-hallway.toml',
+      procedure: 'walk-hallway',
+      execution: 'fixture',
+      robot: { repository: CALLER, ref: SHA },
+      lock: {},
+    };
+    const record = (env) => buildRunRecord({ item, configuration: 'stock', env, version: '' });
+    assert.deepEqual(record({ INPUT_INSTALL_JSON: file }).install, JSON.parse(output));
+    for (const env of [{}, { INPUT_INSTALL_JSON: '' }]) {
+      assert.equal(Object.hasOwn(record(env), 'install'), false);
+    }
+  } finally {
+    rmSync(work, { recursive: true, force: true });
+  }
 });

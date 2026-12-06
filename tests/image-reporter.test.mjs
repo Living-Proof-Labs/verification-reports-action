@@ -11,6 +11,8 @@ const script = path.join(repoRoot, 'tools', 'use-image-reporter.sh');
 const dockerfile = readFileSync(path.join(repoRoot, 'tools', 'image-reporter', 'Dockerfile'), 'utf8');
 const image = dockerfile.match(/^FROM\s+(\S+)/m)?.[1];
 const VERSION_LINE = 'livingproof-capability-report, version 5.0.12';
+// What `livingproof install --json` prints; the spacing shows the file is kept as written.
+const INSTALLED_JSON = '{"installed": [{"name": "livingproof-capability-report", "version": "5.1.0"}]}';
 
 // A docker that records its calls and answers `run ... --version` as the image's Reporter does.
 function sandbox() {
@@ -28,7 +30,7 @@ if [ "$1" = run ]; then
   for arg in "$@"; do
     if [ "$arg" = install ]; then
       if [ -n "\${FAKE_INSTALL_REFUSES:-}" ]; then echo "\$FAKE_INSTALL_REFUSES" >&2; exit 1; fi
-      echo "Installed by the fake image."
+      printf '%s\\n' '${INSTALLED_JSON}'
       exit 0
     fi
   done
@@ -123,7 +125,9 @@ test('with install empty nothing is installed and the shim runs the pinned image
     const verbs = box.calls().map((call) => call[0]);
     assert.deepEqual([...new Set(verbs)].sort(), ['pull', 'run']);
     assert.equal(box.calls().some((call) => call.includes('install')), false);
-    assert.match(readFileSync(path.join(box.root, 'github-output'), 'utf8'), new RegExp(`^image=${image.replaceAll('.', '\\.')}$`, 'm'));
+    const outputs = readFileSync(path.join(box.root, 'github-output'), 'utf8');
+    assert.match(outputs, new RegExp(`^image=${image.replaceAll('.', '\\.')}$`, 'm'));
+    assert.doesNotMatch(outputs, /install-json/, 'no install output, so run.json gets no install field');
   } finally {
     rmSync(box.root, { recursive: true, force: true });
   }
@@ -142,7 +146,10 @@ test('install specs reach livingproof install exactly as given and the shim runs
     assert.ok(install, 'docker ran the install');
     const at = install.indexOf('install');
     assert.equal(install[at - 1], image, 'the install ran in the pinned image');
-    assert.deepEqual(install.slice(at), ['install', 'livingproof-capability-report=5.1.0', 'other-package', 'third*=1.0']);
+    assert.deepEqual(install.slice(at), ['install', '--json', 'livingproof-capability-report=5.1.0', 'other-package', 'third*=1.0']);
+    const installJson = readFileSync(path.join(box.root, 'github-output'), 'utf8').match(/^install-json=(.+)$/m)?.[1];
+    assert.ok(installJson, 'the step names the file holding the command output');
+    assert.equal(readFileSync(installJson, 'utf8'), `${INSTALLED_JSON}\n`, 'the command output, byte for byte');
 
     const commit = calls.find((call) => call[0] === 'commit');
     assert.ok(commit, 'the result was committed to a local image');
@@ -188,13 +195,23 @@ test('a job already in the image installs in place, with the specs as given', ()
     const log = path.join(box.root, 'livingproof.log');
     const own = path.join(box.bin, 'livingproof-capability-report');
     writeFileSync(own, `#!/usr/bin/env bash\necho "${VERSION_LINE}"\n`);
-    writeFileSync(path.join(box.bin, 'livingproof'), `#!/usr/bin/env bash\n{ printf '%s\\x1f' "$@"; echo; } >> "${log}"\n`);
+    writeFileSync(
+      path.join(box.bin, 'livingproof'),
+      `#!/usr/bin/env bash\n{ printf '%s\\x1f' "$@"; echo; } >> "${log}"\nprintf '%s\\n' '${INSTALLED_JSON}'\n`
+    );
     for (const name of ['livingproof-capability-report', 'livingproof']) chmodSync(path.join(box.bin, name), 0o755);
-    execFileSync('bash', [script], { env: { ...box.env, INSTALL: SPECS }, encoding: 'utf8', cwd: box.env.GITHUB_WORKSPACE });
+    const githubOutput = path.join(box.root, 'github-output');
+    execFileSync('bash', [script], {
+      env: { ...box.env, INSTALL: SPECS, GITHUB_OUTPUT: githubOutput },
+      encoding: 'utf8',
+      cwd: box.env.GITHUB_WORKSPACE,
+    });
     assert.equal(
       readFileSync(log, 'utf8'),
-      'install\x1flivingproof-capability-report=5.1.0\x1fother-package\x1fthird*=1.0\x1f\n'
+      'install\x1f--json\x1flivingproof-capability-report=5.1.0\x1fother-package\x1fthird*=1.0\x1f\n'
     );
+    const installJson = readFileSync(githubOutput, 'utf8').match(/^install-json=(.+)$/m)?.[1];
+    assert.equal(readFileSync(installJson, 'utf8'), `${INSTALLED_JSON}\n`);
     assert.throws(() => box.log(), /ENOENT/, 'docker was not called');
   } finally {
     rmSync(box.root, { recursive: true, force: true });

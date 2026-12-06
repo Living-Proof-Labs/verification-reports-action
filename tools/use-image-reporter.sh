@@ -7,17 +7,24 @@
 # INSTALL (the Action's `install` input) is handed to `livingproof install` unchanged and
 # unparsed (#214). Empty installs nothing and the image runs exactly as pinned. The shim
 # starts a new container per call, so the install is committed once into a local image
-# that the shim then runs. A job already in the image installs in place.
+# that the shim then runs. A job already in the image installs in place. The command's
+# --json output is kept as written, and its path is the step output install-json, which
+# run.json records verbatim. vra#172 removes this shim.
 set -euo pipefail
 
 install_specs="${INSTALL:-}"
 
 if command -v livingproof-capability-report >/dev/null 2>&1; then
   if [[ -n "${install_specs//[[:space:]]/}" ]]; then
+    install_json="$(mktemp "${RUNNER_TEMP:-/tmp}/livingproof-install.XXXXXX")"
     set -f
     # shellcheck disable=SC2086
-    livingproof install $install_specs
+    livingproof install --json $install_specs > "$install_json"
     set +f
+    cat "$install_json"
+    if [[ -n "${GITHUB_OUTPUT:-}" ]]; then
+      echo "install-json=$install_json" >> "$GITHUB_OUTPUT"
+    fi
   fi
   livingproof-capability-report --version
   exit 0
@@ -34,15 +41,20 @@ docker pull --quiet "$image" >/dev/null
 if [[ -n "${install_specs//[[:space:]]/}" ]]; then
   container="vra-install-$$"
   trap 'docker rm --force "$container" >/dev/null 2>&1 || true' EXIT
+  install_json="$(mktemp "${RUNNER_TEMP:-/tmp}/livingproof-install.XXXXXX")"
   set -f
   # shellcheck disable=SC2086
-  docker run --name "$container" "$image" install $install_specs
+  docker run --name "$container" "$image" install --json $install_specs > "$install_json"
   set +f
+  cat "$install_json"
   image="vra-livingproof-install:$$"
   docker commit --quiet "$container" "$image" >/dev/null
 fi
 if [[ -n "${GITHUB_OUTPUT:-}" ]]; then
   echo "image=$image" >> "$GITHUB_OUTPUT"
+  if [[ -n "${install_json:-}" ]]; then
+    echo "install-json=$install_json" >> "$GITHUB_OUTPUT"
+  fi
 fi
 shim_dir="$(mktemp -d "${RUNNER_TEMP:-/tmp}/image-reporter.XXXXXX")"
 # Same paths inside and outside the container, so every path the caller passes resolves.

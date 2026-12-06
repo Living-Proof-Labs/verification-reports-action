@@ -89,7 +89,14 @@ export function buildRunRecord({ item, configuration, env, version }) {
       : item.execution === 'fixture'
         ? fixtureProvenance(item)
         : [],
+    // `livingproof install --json` output as the command wrote it (#214); absent with no install.
+    ...installRecord(env),
   };
+}
+
+function installRecord(env) {
+  const file = (env.INPUT_INSTALL_JSON ?? '').trim();
+  return file ? { install: JSON.parse(readFileSync(file, 'utf8')) } : {};
 }
 
 const STATUS_PHRASE = {

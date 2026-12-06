@@ -62,7 +62,8 @@ outputs:
 runs:
   using: composite
   steps:
-    - name: Use the Reporter from the livingproof image
+    - id: reporter
+      name: Use the Reporter from the livingproof image
       shell: bash
       env:
         ACTION_PATH: ${{ github.action_path }}
@@ -78,5 +79,6 @@ runs:
         INPUT_REF: ${{ inputs.ref }}
         INPUT_MEDIA: ${{ inputs.media }}
         INPUT_COMMENT: ${{ inputs.comment }}
+        INPUT_INSTALL_JSON: ${{ steps.reporter.outputs.install-json }}
         WORKFLOW_REPOSITORY: ${{ github.action_repository }}
       run: node "${{ github.action_path }}/src/run.mjs"
