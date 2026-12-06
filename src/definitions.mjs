@@ -45,8 +45,8 @@ export function githubApiUrl(api, parts, { query = null, label = 'GitHub API pat
 }
 
 /** capability-verifier release the report workflow calls. Plan refuses a tag that peels elsewhere. */
-export const VERIFIER_WORKFLOW_SHA = '1fb227ea0210b1f187f91bc26e7b9feb843a68a4';
-export const VERIFIER_WORKFLOW_TAG = 'v6.5.0';
+export const VERIFIER_WORKFLOW_SHA = '623b246fb6f153d010e151f2ae28506dd13eaddd';
+export const VERIFIER_WORKFLOW_TAG = 'v6.5.1';
 export const VERIFIER_OWNER = 'Living-Proof-Labs/capability-verifier';
 
 /** This repository. Fixture reports are produced only when it calls its own workflow. */
