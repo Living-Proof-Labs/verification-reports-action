@@ -1,11 +1,34 @@
 // SPDX-License-Identifier: Apache-2.0
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { matrixFor, planDefinitions, ReportError } from './definitions.mjs';
 import { resolveCallerEvaluators } from './evaluators.mjs';
 import { githubProvenanceClient } from './github-provenance.mjs';
 import { writeGithubOutput } from './github-output.mjs';
-import { assertPinnedInputs, fixtureProvenance, ignoredEvaluatorNotice, resolvedTrialInputs } from './provenance.mjs';
+import { assertPinnedInputs, checkPin, fixtureProvenance, ignoredEvaluatorNotice, resolvedTrialInputs } from './provenance.mjs';
+
+const RUNTIME_PIN = new URL('../tools/image-reporter/Dockerfile', import.meta.url);
+const RUNTIME_FROM = /^FROM (ghcr\.io\/living-proof-labs\/livingproof):((?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*))@(sha256:[0-9a-f]{64})$/;
+
+async function resolveSharedTrialImage(resolver) {
+  const from = readFileSync(RUNTIME_PIN, 'utf8').split(/\r?\n/).filter(line => /^\s*FROM\b/i.test(line));
+  const pin = from.length === 1 ? RUNTIME_FROM.exec(from[0]) : null;
+  if (!pin) throw new ReportError('The shared trial image must be pinned by stable tag and digest in the Action Dockerfile.');
+  const [, image, version, digest] = pin;
+  const releasePin = {
+    name: 'livingproof-trial-runtime',
+    repository: 'Living-Proof-Labs/livingproof',
+    tag: `v${version}`,
+    kind: 'image',
+    image,
+    paths: [],
+  };
+  const release = checkPin(releasePin, await resolver.resolve(releasePin));
+  if (release.digest !== digest) {
+    throw new ReportError(`The shared trial image digest differs from the Action pin: expected ${digest}, found ${release.digest}.`);
+  }
+  return { image: `${image}:${version}@${digest}`, release };
+}
 
 export async function writePlan(env = process.env, root = process.cwd(), client = null) {
   const inputs = {
@@ -24,7 +47,11 @@ export async function writePlan(env = process.env, root = process.cwd(), client 
     else item.provenance = await assertPinnedInputs(item, resolver);
   }
   const verifierCount = plan.definitions.filter((item) => item.execution === 'capability-verifier').length;
+  const trialRuntime = env.INPUT_SHARED_TRIAL_IMAGE === 'true' && verifierCount > 0
+    ? await resolveSharedTrialImage(resolver)
+    : null;
   const serialised = {
+    ...(trialRuntime ? { trialRuntime } : {}),
     evaluators: { lines: declared.lines, input: declared.input },
     robot: plan.robot,
     definitions: plan.definitions.map((item) => ({
@@ -48,8 +75,8 @@ export async function writePlan(env = process.env, root = process.cwd(), client 
   mkdirSync(path.dirname(planPath), { recursive: true });
   writeFileSync(planPath, `${JSON.stringify(serialised, null, 2)}\n`, 'utf8');
   const fixture = matrixFor(plan, 'fixture');
-  const hallway = trialMatrix(plan, 'walk-hallway');
-  const scenario = trialMatrix(plan, 'scenario');
+  const hallway = trialMatrix(plan, 'walk-hallway', trialRuntime);
+  const scenario = trialMatrix(plan, 'scenario', trialRuntime);
   const outputs = {
     fixture: JSON.stringify(fixture),
     fixture_count: String(fixture.length),
@@ -80,10 +107,14 @@ async function assertRunRef(robot, resolver) {
   }
 }
 
-function trialMatrix(plan, procedure) {
+function trialMatrix(plan, procedure, trialRuntime) {
   return matrixFor(plan, 'capability-verifier', procedure).map((row) => {
     const item = plan.definitions.find((entry) => entry.id === row.id);
-    return { ...row, ...resolvedTrialInputs(item?.provenance) };
+    const inputs = resolvedTrialInputs(item?.provenance);
+    // The released reusable workflow has only this slot. It will refuse a
+    // shared image until Verifier #377 separates the image from the package pin.
+    if (trialRuntime) inputs.verifier_image = trialRuntime.image;
+    return { ...row, ...inputs };
   });
 }
 

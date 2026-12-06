@@ -542,6 +542,46 @@ test('a tag bump that leaves the lock commit and digest fails before a plan is w
       `ghcr.io/living-proof-labs/capability-verifier:${VERIFIER_WORKFLOW_TAG.slice(1)}@${IMAGE}`
     );
     assert.equal('evaluator_commit' in scenario[0], false);
+    assert.equal('trialRuntime' in planned.plan, false);
+
+    const runtime = readFileSync(new URL('../tools/image-reporter/Dockerfile', import.meta.url), 'utf8')
+      .split('\n').find(line => line.startsWith('FROM ')).slice(5);
+    const expectedDigest = runtime.split('@')[1];
+    const stagedEnv = {
+      GITHUB_REPOSITORY: 'Example/robot',
+      GITHUB_SHA: '0123456789abcdef0123456789abcdef01234567',
+      GITHUB_RUN_ID: '7',
+      INPUT_DEFINITIONS: 'verifications/*.toml',
+      INPUT_PLAN_PATH: path.join(root, 'shared-plan.json'),
+      INPUT_SHARED_TRIAL_IMAGE: 'true',
+    };
+    const stagedClient = (digest) => client((pin, evidence) => {
+      if (pin.name === 'livingproof-capability-report') {
+        evidence.tagCommit = NEW;
+        evidence.publishedCommit = NEW;
+        evidence.imageDigest = newDigest;
+        evidence.publishedDigest = newDigest;
+      }
+      if (pin.name === 'livingproof-trial-runtime') {
+        assert.equal(pin.repository, 'Living-Proof-Labs/livingproof');
+        assert.equal(pin.kind, 'image');
+        evidence.imageDigest = digest;
+        evidence.publishedDigest = digest;
+      }
+    });
+    await assert.rejects(
+      () => writePlan(stagedEnv, root, stagedClient(`sha256:${'1f'.repeat(32)}`)),
+      /shared trial image digest differs from the Action pin/
+    );
+    assert.equal(existsSync(stagedEnv.INPUT_PLAN_PATH), false);
+
+    const shared = await writePlan(stagedEnv, root, stagedClient(expectedDigest));
+    assert.equal(shared.plan.trialRuntime.image, runtime);
+    assert.equal(shared.plan.trialRuntime.release.digest, expectedDigest);
+    assert.deepEqual(shared.plan.definitions[0].provenance, planned.plan.definitions[0].provenance);
+    assert.deepEqual(JSON.parse(shared.outputs.scenario), [
+      { ...scenario[0], verifier_image: runtime },
+    ]);
     await assert.rejects(
       () =>
         runIfProvenancePasses(
