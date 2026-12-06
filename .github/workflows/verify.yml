@@ -21,7 +21,7 @@ jobs:
   verify:
     runs-on: ubuntu-24.04
     container:
-      image: ghcr.io/living-proof-labs/livingproof:2.9.0-development@sha256:4abb426147f39b396f41a4204b747bb1f70a811aeee155b26efa6f21667288ee
+      image: ghcr.io/living-proof-labs/livingproof:2.9.1-development@sha256:36a259529a515cbdd9c784a344d8df57e80a47565f0480285f664426946b586c
       options: --user root
     defaults:
       run:
@@ -86,7 +86,7 @@ jobs:
     name: site-policy
     runs-on: ubuntu-24.04
     container:
-      image: ghcr.io/living-proof-labs/livingproof:2.9.0-development@sha256:4abb426147f39b396f41a4204b747bb1f70a811aeee155b26efa6f21667288ee
+      image: ghcr.io/living-proof-labs/livingproof:2.9.1-development@sha256:36a259529a515cbdd9c784a344d8df57e80a47565f0480285f664426946b586c
       options: --user root
     defaults:
       run:
@@ -207,7 +207,7 @@ jobs:
     name: G1 smoke declaration lines
     runs-on: ubuntu-24.04
     container:
-      image: ghcr.io/living-proof-labs/livingproof:2.9.0-development@sha256:4abb426147f39b396f41a4204b747bb1f70a811aeee155b26efa6f21667288ee
+      image: ghcr.io/living-proof-labs/livingproof:2.9.1-development@sha256:36a259529a515cbdd9c784a344d8df57e80a47565f0480285f664426946b586c
       options: --user root
     defaults:
       run:
@@ -427,7 +427,7 @@ jobs:
     needs: [verify, site-policy, version, action-smoke, action-smoke-check, smoke-evaluators, g1-smoke, g1-smoke-check, site-smoke]
     runs-on: ubuntu-24.04
     container:
-      image: ghcr.io/living-proof-labs/livingproof:2.9.0-development@sha256:4abb426147f39b396f41a4204b747bb1f70a811aeee155b26efa6f21667288ee
+      image: ghcr.io/living-proof-labs/livingproof:2.9.1-development@sha256:36a259529a515cbdd9c784a344d8df57e80a47565f0480285f664426946b586c
       options: --user root
     defaults:
       run:
